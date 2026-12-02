@@ -1,0 +1,6 @@
+@cardapio_api_dotnet_HostAddress = http://localhost:5062
+
+GET {{cardapio_api_dotnet_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

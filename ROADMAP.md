@@ -1,0 +1,246 @@
+# Roadmap de implementação
+
+## Objetivo e estado
+
+Este roadmap decompõe o produto definido em `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/RULES.md` e `docs/TASKS.md` em entregas pequenas, revisáveis e verificáveis. Todas as tarefas estão pendentes: o repositório contém apenas o scaffold ASP.NET Core/.NET 10 com endpoint `/weatherforecast`.
+
+Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada como concluída quando seu critério estiver satisfeito. Itens de teste são tarefas explícitas; não presumir que a implementação de um endpoint incluiu validação, autorização, documentação ou cobertura de teste.
+
+## Bloqueios de documentação a resolver primeiro
+
+- [x] Definir `/api` como prefixo obrigatório de todas as rotas HTTP da API e alinhar os documentos principais. **Aceite:** exemplos e especificações indicam `/api`; `/mesa/{token}` permanece caminho do frontend, não rota da API.
+- [ ] Revisar os links entre os documentos principais. **Aceite:** todos os links relativos apontam para os arquivos existentes após a organização final.
+
+## Fase 0 — Base de desenvolvimento
+
+- [ ] Remover o endpoint demonstrativo `GET /weatherforecast`. **Aceite:** a rota deixa de aparecer no runtime e no OpenAPI.
+- [ ] Definir a resposta da rota raiz `GET /`. **Aceite:** comportamento documentado e coberto por verificação HTTP.
+- [ ] Definir endpoint de saúde da aplicação. **Aceite:** resposta não expõe configuração, segredo ou estado interno sensível.
+- [ ] Criar solução .NET com projetos/camadas de API, aplicação, domínio e infraestrutura. **Aceite:** referências seguem a direção API → aplicação → domínio; infraestrutura implementa interfaces internas.
+- [ ] Criar projeto de testes unitários. **Aceite:** executa vazio no comando documentado.
+- [ ] Criar projeto de testes de integração HTTP. **Aceite:** inicia host de teste e executa uma chamada de ponta a ponta.
+- [ ] Definir convenções de namespaces, pastas, nullable e tratamento assíncrono. **Aceite:** convenções registradas e scaffold ajustado.
+- [ ] Criar configuração local do PostgreSQL 17. **Aceite:** sobe somente o banco e persiste dados em volume local.
+- [ ] Atualizar README com os comandos reais de inicialização do banco e API. **Aceite:** instruções correspondem ao estado entregue.
+- [ ] Fixar e verificar dependências estáveis compatíveis com .NET 10. **Aceite:** nenhuma dependência RC/pré-release e build restaura sem alertas de vulnerabilidade conhecidos.
+
+## Fase 1 — Configuração e fronteira HTTP
+
+- [ ] Ler `DATABASE_URL` da configuração. **Aceite:** ausência ou formato inválido interrompe startup com erro sem revelar credenciais.
+- [ ] Ler e validar `JWT_SECRET`. **Aceite:** ausência ou menos de 32 bytes interrompe startup; valor não aparece em logs.
+- [ ] Validar `PORT` como inteiro entre 1 e 65535. **Aceite:** inválido é rejeitado com mensagem de configuração segura.
+- [ ] Validar `NODE_ENV`/ambiente ASP.NET equivalente. **Aceite:** comportamento de cookie depende do ambiente validado.
+- [ ] Implementar parser de `CORS_ORIGINS`. **Aceite:** aceita origens HTTP(S) exatas, rejeita caminho e barra final e exige lista em produção.
+- [ ] Validar `AUTH_COOKIE_SAME_SITE`. **Aceite:** aceita valores suportados; `none` só é permitido em produção com HTTPS.
+- [ ] Configurar serialização JSON camelCase. **Aceite:** contratos expõem nomes esperados independentemente dos nomes C#.
+- [ ] Criar middleware/filtro de erro para validação. **Aceite:** entrada inválida retorna 400 no envelope documentado.
+- [ ] Criar mapeamento de erro para não autenticado. **Aceite:** retorna 401 no envelope documentado.
+- [ ] Criar mapeamento de erro para autorização negada. **Aceite:** retorna 403 no envelope documentado.
+- [ ] Criar mapeamento de conflito de domínio/concorrência. **Aceite:** retorna 409 e preserva `code` quando definido.
+- [ ] Criar mapeamento de valores fora de faixa. **Aceite:** retorna 422 onde especificado.
+- [ ] Configurar CORS com credenciais e headers permitidos `Authorization`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. **Aceite:** origens não autorizadas não recebem permissão CORS.
+- [ ] Exigir `Origin` permitido em refresh. **Aceite:** ausente ou não permitido é rejeitado.
+- [ ] Exigir `Origin` permitido em logout. **Aceite:** ausente ou não permitido é rejeitado.
+- [ ] Configurar limite global de 100 requisições por janela de 60 segundos. **Aceite:** excesso recebe resposta definida e limite é aplicado globalmente.
+- [ ] Configurar OpenAPI para descrever rotas, esquemas e erros. **Aceite:** documento gerado reflete contratos publicados.
+- [ ] Publicar interface/documento OpenAPI nas rotas decididas no bloqueio documental. **Aceite:** URL estável e documentada em desenvolvimento.
+- [ ] Implementar logs estruturados com identificador de correlação. **Aceite:** requisições podem ser correlacionadas sem registrar dados secretos.
+
+## Fase 2 — Persistência e domínio
+
+- [ ] Selecionar e documentar a estratégia estável de acesso a PostgreSQL para .NET 10. **Aceite:** dependência aprovada pelas regras e sem versão RC.
+- [ ] Criar conexão/escopo de persistência por requisição. **Aceite:** conexões são liberadas mesmo em erro.
+- [ ] Definir mecanismo de migrations. **Aceite:** migrations versionadas podem ser aplicadas em ambiente vazio.
+- [ ] Criar entidade `User` com UUID, nome, email, hash de senha e perfil. **Aceite:** email tem constraint única e perfil limitado a OWNER/MANAGER/WAITER/KITCHEN.
+- [ ] Criar entidades `RefreshToken` e `RefreshTokenFamily`. **Aceite:** suportam expiração, rotação, uso, revogação e limite absoluto.
+- [ ] Criar entidade `Category`. **Aceite:** UUID e relação para produtos.
+- [ ] Criar entidade `Product`. **Aceite:** UUID, categoria obrigatória, disponibilidade, `deletedAt` e preço inteiro em centavos.
+- [ ] Criar entidade `DiningTable`. **Aceite:** rótulo, estado ativo, hash QR único e exclusão lógica.
+- [ ] Criar entidade `TableAccount`. **Aceite:** estados OPEN/CLOSE_REQUESTED/CLOSED, total final e usuário de fechamento.
+- [ ] Criar entidade `TableOrderSession`. **Aceite:** vínculo a mesa/conta, estado ativo e revisão inteira.
+- [ ] Criar entidade `TableOrderParticipant`. **Aceite:** nome, observação, hash de token e estado ativo.
+- [ ] Criar entidade `TableOrderItem`. **Aceite:** produto/quantidade/observação e constraint única participante + produto.
+- [ ] Criar entidade `Order`. **Aceite:** relações opcionais à mesa/sessão/participante, estado, totais, tracking hash, responsável e timestamps.
+- [ ] Criar entidade `OrderItem`. **Aceite:** snapshots de nome, preço, total da linha, participante e observação.
+- [ ] Criar constraint de no máximo uma conta aberta por mesa. **Aceite:** duas transações concorrentes não conseguem criar contas ativas simultâneas.
+- [ ] Criar constraint de no máximo uma sessão ativa por mesa. **Aceite:** duplicidade é impedida no banco.
+- [ ] Criar índices para consultas por email, status, mesa, conta, sessão e tokens hash. **Aceite:** migration inclui índices necessários e nomes previsíveis.
+- [ ] Implementar conversão entre preço decimal de entrada/saída e centavos. **Aceite:** até duas casas, positivo, sem arredondamento silencioso.
+- [ ] Implementar limites aritméticos de produto/pedido. **Aceite:** máximo 2.147.483.647 centavos é respeitado e overflow retorna 422.
+- [ ] Implementar representação segura para total de conta. **Aceite:** usa inteiro largo e não emite número JSON inseguro.
+- [ ] Implementar gerador de token opaco criptograficamente aleatório. **Aceite:** tokens não são derivados de IDs nem previsíveis.
+- [ ] Implementar hashing SHA-256 de tokens para persistência e comparação. **Aceite:** texto puro não é persistido nem logado.
+- [ ] Implementar abstração de relógio. **Aceite:** expiração e períodos podem ser avaliados deterministicamente nos testes.
+- [ ] Criar migration inicial com modelo e constraints aprovados. **Aceite:** aplica em banco vazio e pode ser inspecionada sem tocar dados de produção.
+
+## Fase 3 — Autenticação e equipe
+
+- [ ] Implementar serviço de hash/verificação de senha com algoritmo apropriado. **Aceite:** hash é salgado e nunca reversível.
+- [ ] Implementar provisionamento local repetível do OWNER. **Aceite:** não há endpoint público de criação de OWNER e seed não é habilitado em produção.
+- [ ] Validar credenciais de login. **Aceite:** senha entre 12 e 128 caracteres para provisionamento/cadastro conforme contrato.
+- [ ] Implementar `POST /auth/login`. **Aceite:** retorna access token, `tokenType`, `expiresIn`, role e cookie refresh.
+- [ ] Configurar JWT HS256 com expiração de 15 minutos. **Aceite:** claims e expiração são verificadas por middleware.
+- [ ] Implementar geração de refresh token e família. **Aceite:** janela deslizante de 7 dias e limite absoluto de 30 dias.
+- [ ] Configurar cookie refresh HttpOnly em `/auth`. **Aceite:** opções de Secure e SameSite obedecem ambiente/configuração.
+- [ ] Implementar `POST /auth/refresh`. **Aceite:** consome cookie, valida Origin, rotaciona refresh e retorna novo access token/role.
+- [ ] Detectar reutilização de refresh token. **Aceite:** revoga família conforme regra de segurança documentada.
+- [ ] Implementar `POST /auth/logout`. **Aceite:** revoga token/família presente, limpa cookie e retorna 204.
+- [ ] Implementar resolução de usuário autenticado a partir do JWT. **Aceite:** usuário inexistente/desativado não recebe acesso.
+- [ ] Implementar policies para OWNER, MANAGER, WAITER e KITCHEN. **Aceite:** cada policy tem teste de permitir e negar.
+- [ ] Implementar `GET /team-members`. **Aceite:** OWNER/MANAGER recebem somente MANAGER/WAITER/KITCHEN sem hashes.
+- [ ] Implementar `POST /team-members`. **Aceite:** OWNER/MANAGER criam não-OWNER com senha válida.
+- [ ] Tratar email duplicado no cadastro de equipe. **Aceite:** retorna 409 com `EMAIL_ALREADY_IN_USE`.
+- [ ] Testar login válido/inválido, expiração, rotação, reutilização, logout, cookie e Origin. **Aceite:** cenários cobertos por testes automatizados.
+- [ ] Testar matriz de acesso das rotas de equipe por perfil. **Aceite:** OWNER/MANAGER permitido; perfis restantes negados.
+
+## Fase 4 — Categorias e produtos
+
+- [ ] Implementar `GET /categories` com visibilidade pública. **Aceite:** produtos indisponíveis/inativos não aparecem para público.
+- [ ] Implementar `GET /categories/:id`. **Aceite:** aplica a mesma regra de visibilidade e retorna formato documentado.
+- [ ] Implementar `POST /categories`. **Aceite:** OWNER/MANAGER criam categoria com nome não vazio.
+- [ ] Implementar `PUT /categories/:id`. **Aceite:** OWNER/MANAGER atualizam nome válido.
+- [ ] Implementar `DELETE /categories/:id`. **Aceite:** OWNER/MANAGER removem somente sem produto vinculado; caso contrário 409.
+- [ ] Implementar `GET /products/:id`. **Aceite:** item indisponível/removido é invisível ao público.
+- [ ] Implementar filtro `name` parcial case-insensitive em `GET /products`. **Aceite:** resultados ignoram caixa e correspondem a substring.
+- [ ] Implementar filtro `categoryId`. **Aceite:** somente produtos da categoria indicada retornam.
+- [ ] Implementar filtro `available`. **Aceite:** comportamento público/administrativo segue regra de perfil.
+- [ ] Implementar filtros `deleted=true/false`. **Aceite:** restritos a OWNER/MANAGER.
+- [ ] Implementar paginação `page` iniciando em 1. **Aceite:** valores inválidos recebem 400.
+- [ ] Implementar `limit` padrão e máximo 20. **Aceite:** metadados incluem page, limit, totalItems, hasNextPage.
+- [ ] Implementar `POST /products`. **Aceite:** OWNER/MANAGER criam produto válido e convertem preço corretamente.
+- [ ] Implementar `PUT /products/:id`. **Aceite:** exige ao menos um campo mutável e não atualiza removido.
+- [ ] Implementar `DELETE /products/:id`. **Aceite:** marca `deletedAt`, preserva histórico.
+- [ ] Garantir que pedido rejeite produto removido ou indisponível. **Aceite:** erro inclui `unavailableProductIds` quando aplicável.
+- [ ] Testar cada rota de categoria por perfil e status. **Aceite:** contratos e permissões cobertos.
+- [ ] Testar filtros públicos/admin, paginação, limites financeiros e exclusão lógica. **Aceite:** casos-limite cobertos.
+
+## Fase 5 — Pedido avulso e ciclo operacional
+
+- [ ] Validar nome de cliente do pedido avulso (1–120 caracteres). **Aceite:** limites inclusivos e inválidos retornam 400.
+- [ ] Validar itens do pedido avulso (1–50). **Aceite:** vazio ou excesso é rejeitado.
+- [ ] Validar quantidade por item (1–99). **Aceite:** zero, negativo e excesso são rejeitados.
+- [ ] Implementar cálculo do pedido a partir dos preços atuais em uma leitura consistente. **Aceite:** subtotal/total em centavos sem overflow.
+- [ ] Criar snapshots de nome e preço para cada OrderItem. **Aceite:** edição posterior do produto não altera pedido existente.
+- [ ] Implementar `POST /orders`. **Aceite:** público, cria status `PENDING_WAITRESS` e retorna token tracking uma única vez.
+- [ ] Persistir hash do tracking token. **Aceite:** banco não contém token em claro.
+- [ ] Implementar `GET /orders/:id/tracking`. **Aceite:** exige `X-Order-Tracking-Token`; ID isolado não autoriza.
+- [ ] Implementar visibilidade de `GET /orders` para WAITER. **Aceite:** retorna somente pendentes conforme contrato.
+- [ ] Implementar visibilidade de `GET /orders` para KITCHEN. **Aceite:** retorna enviados/preparando.
+- [ ] Implementar visibilidade de `GET /orders` para OWNER/MANAGER. **Aceite:** retorna todos conforme filtros definidos.
+- [ ] Implementar `GET /orders/:id` com a mesma matriz de perfis. **Aceite:** pedido fora da visão do perfil não vaza dados.
+- [ ] Implementar transição PENDING_WAITRESS → SENT_TO_KITCHEN. **Aceite:** OWNER/MANAGER/WAITER autorizados; grava aprovador/perfil/horário.
+- [ ] Implementar transição SENT_TO_KITCHEN → PREPARING. **Aceite:** OWNER/MANAGER/KITCHEN autorizados; grava início do preparo.
+- [ ] Implementar transição PREPARING → READY. **Aceite:** OWNER/MANAGER/KITCHEN autorizados; grava conclusão de preparo.
+- [ ] Implementar transição READY → DELIVERED. **Aceite:** somente WAITER autorizado.
+- [ ] Implementar cancelamento de PENDING_WAITRESS. **Aceite:** OWNER/MANAGER/WAITER ou participante dono conforme origem.
+- [ ] Implementar cancelamento de SENT_TO_KITCHEN. **Aceite:** OWNER/MANAGER/WAITER ou participante dono conforme origem.
+- [ ] Rejeitar transição de estados terminais. **Aceite:** DELIVERED/CANCELLED não podem mudar.
+- [ ] Fazer atualização condicional pelo estado atual. **Aceite:** atualização concorrente perdedora recebe 409 e não duplica timestamps.
+- [ ] Implementar `PATCH /orders/:id/status`. **Aceite:** valida destino e autorização em uma operação coerente.
+- [ ] Implementar `GET /orders/summary` com período padrão do dia em `America/Sao_Paulo`. **Aceite:** período e fila seguem definições do contrato.
+- [ ] Implementar parsing do par `from`/`to`. **Aceite:** ambos são exigidos juntos, ISO 8601 com fuso; `from` inclusivo, `to` exclusivo.
+- [ ] Calcular `totalOrders` incluindo cancelados criados no período. **Aceite:** métrica confere com dados controlados.
+- [ ] Calcular filas globais não filtradas pelo período. **Aceite:** contadores pendente/aprovação, aguardando cozinha e preparando ignoram filtro temporal.
+- [ ] Calcular tempos médios de aprovação, fila e preparo em milissegundos. **Aceite:** média sem amostras é null.
+- [ ] Implementar `GET /orders/approvals/summary`. **Aceite:** OWNER/MANAGER veem contagem por garçom e filtros opcionais válidos.
+- [ ] Testar todas as transições e permissões. **Aceite:** matriz de estados/perfis coberta.
+- [ ] Testar métricas de período, fuso, exclusividade do limite superior e valores nulos. **Aceite:** agregações conferidas contra dataset determinístico.
+
+## Fase 6 — Mesas, tokens QR e sessão
+
+- [ ] Implementar `GET /tables/resolve/:token`. **Aceite:** só token válido de mesa ativa retorna `{label}`.
+- [ ] Implementar `GET /tables` para OWNER/MANAGER. **Aceite:** excluídas não aparecem; filtros active/from/to são validados.
+- [ ] Implementar `POST /tables`. **Aceite:** cria mesa e retorna `menuUrl` relativo `/mesa/{token}`.
+- [ ] Persistir somente hash do token QR. **Aceite:** token anterior não é recuperável do banco.
+- [ ] Implementar desativação de mesa. **Aceite:** `PATCH /tables/:id/deactivate` bloqueia resolução/entrada futura.
+- [ ] Implementar rotação QR. **Aceite:** `PATCH /tables/:id/qr-token` invalida token antigo e retorna novo menuUrl.
+- [ ] Implementar exclusão lógica de mesa. **Aceite:** `DELETE /tables/:id` desativa, revoga token e retorna 204.
+- [ ] Implementar entrada pública de participante por QR. **Aceite:** `POST /table-order-sessions` valida mesa/token e nome.
+- [ ] Criar conta OPEN e sessão na primeira entrada. **Aceite:** conta e sessão são criadas atomicamente.
+- [ ] Fazer entradas subsequentes juntarem a sessão ativa. **Aceite:** participantes da mesma visita recebem sessionId comum.
+- [ ] Emitir token individual de participante. **Aceite:** token aparece na resposta uma vez e somente hash persiste.
+- [ ] Implementar autenticação por `X-Table-Participant-Token`. **Aceite:** token dá acesso apenas à participação correspondente.
+- [ ] Implementar `GET /table-order-sessions/:sessionId`. **Aceite:** mostra participantes ativos, cestas, pedidos, revision e total de cestas.
+- [ ] Implementar validação de observação de item (máximo 500 caracteres). **Aceite:** acima do limite retorna 400.
+- [ ] Implementar validação de observação de participante (máximo 500 caracteres). **Aceite:** acima do limite retorna 400.
+- [ ] Implementar `POST /table-order-sessions/:sessionId/items`. **Aceite:** adiciona/atualiza item da cesta do participante autenticado.
+- [ ] Rejeitar produto indisponível/removido na cesta. **Aceite:** produto não é inserido nem atualizado.
+- [ ] Implementar unicidade de produto por participante na cesta. **Aceite:** nova adição do mesmo produto atualiza item existente.
+- [ ] Implementar quantidades de cesta entre 1 e 99. **Aceite:** limites inválidos são rejeitados.
+- [ ] Implementar `PUT /table-order-sessions/:sessionId/participants/me/observation`. **Aceite:** observação vazia limpa o campo.
+- [ ] Implementar `DELETE /table-order-sessions/:sessionId/items/:itemId`. **Aceite:** participante não remove item de outra pessoa.
+- [ ] Implementar `POST /table-order-sessions/:sessionId/leave`. **Aceite:** participante é desativado e sua cesta limpa atomicamente.
+- [ ] Incrementar `revision` em cada mutação da sessão. **Aceite:** leitura reflete revisão monotônica após escrita.
+- [ ] Exigir revisão esperada nas escritas conforme contrato. **Aceite:** revisão obsoleta retorna 409 sem modificar dados.
+- [ ] Serializar mutações concorrentes da mesma sessão. **Aceite:** não há perda de atualização nem revisão duplicada.
+- [ ] Testar token inválido/rotacionado, sessão ativa, isolamento e concorrência. **Aceite:** cenários automatizados cobrem acesso cruzado e corrida.
+
+## Fase 7 — Envio de pedido QR e operações de mesa
+
+- [ ] Implementar envio de cesta por participante. **Aceite:** cria um pedido individual apenas com os itens daquela cesta.
+- [ ] Criar snapshots no envio de cesta. **Aceite:** nome/preço/participante/observação ficam congelados no pedido.
+- [ ] Limpar a cesta enviada na mesma transação da criação do pedido. **Aceite:** falha em qualquer etapa não deixa pedido/cesta parcialmente alterados.
+- [ ] Retornar tracking token no envio. **Aceite:** texto só retorna na resposta e hash é persistido.
+- [ ] Implementar `POST /table-order-sessions/:sessionId/orders`. **Aceite:** exige token próprio e rejeita sessão/conta bloqueada.
+- [ ] Implementar alias legado `/table-order-sessions/:sessionId/confirm`. **Aceite:** mesmo efeito de envio e resposta acrescenta `confirmed:true`.
+- [ ] Implementar cancelamento pelo participante criador. **Aceite:** cancela antes de PREPARING; depois disso retorna conflito/negação conforme contrato.
+- [ ] Implementar `GET /tables/:tableId/orders`. **Aceite:** OWNER/MANAGER/WAITER veem pedidos não cancelados da conta ativa, inclusive pendentes, com total correspondente.
+- [ ] Implementar envio para cozinha em lote. **Aceite:** aprova todos pendentes da conta em transação e registra auditoria individual.
+- [ ] Implementar cancelamento em lote. **Aceite:** cancela todos PENDING_WAITRESS/SENT_TO_KITCHEN da conta em transação.
+- [ ] Impedir lote parcialmente aplicado em conflito concorrente. **Aceite:** uma corrida aborta toda a transação.
+- [ ] Implementar autorização de lote para OWNER/MANAGER/WAITER. **Aceite:** outros perfis recebem 403.
+- [ ] Testar lote vazio, lote concorrente, falha intermediária e contagem de afetados. **Aceite:** não há atualização parcial.
+
+## Fase 8 — Conta da mesa
+
+- [ ] Calcular total da conta sobre pedidos não cancelados, incluindo pendentes. **Aceite:** total contém pedidos não cancelados independentemente da aprovação.
+- [ ] Filtrar `orders[]` de conta para pedidos aprovados por WAITER e não cancelados. **Aceite:** pedidos ainda não aprovados não aparecem nessa lista.
+- [ ] Implementar `GET /table-order-sessions/:sessionId/account`. **Aceite:** participante pode consultar conta inclusive após fechamento.
+- [ ] Implementar pedido de fechamento do participante. **Aceite:** `POST .../close-request` exige todas as cestas ativas vazias.
+- [ ] Alterar conta para CLOSE_REQUESTED. **Aceite:** estado persiste e novos envios são bloqueados.
+- [ ] Implementar `GET /tables/account-close-requests` para WAITER. **Aceite:** lista somente contas aguardando fechamento.
+- [ ] Implementar `GET /tables/:tableId/account` para WAITER. **Aceite:** inclui total, pedidos visíveis e totais por pessoa.
+- [ ] Calcular `totalsByPerson` por participantId. **Aceite:** pessoas homônimas permanecem separadas.
+- [ ] Implementar fechamento por WAITER. **Aceite:** `POST /tables/:tableId/account/close` só fecha CLOSE_REQUESTED.
+- [ ] Congelar total final ao fechar. **Aceite:** total não muda depois do estado CLOSED.
+- [ ] Liberar mesa para nova visita após fechar. **Aceite:** nova entrada inicia conta/sessão independentes e histórico anterior permanece consultável.
+- [ ] Serializar pedido de fechamento, envio e fechamento final por conta. **Aceite:** operações concorrentes não permitem envio depois do fechamento nem total incorreto.
+- [ ] Testar fechamento com cesta ativa não vazia, total maior que soma visível, homônimos e nova visita. **Aceite:** todos os casos têm resultado definido.
+
+## Fase 9 — Seed, exemplos, documentação e deploy
+
+- [ ] Implementar seed repetível para ambiente local. **Aceite:** execuções repetidas não duplicam entidades necessárias.
+- [ ] Criar usuário demonstrativo e credenciais locais especificadas. **Aceite:** seed é recusado em produção e README alerta sobre credenciais previsíveis.
+- [ ] Criar dados demonstrativos de categoria/produto/mesa/sessão/pedido. **Aceite:** exemplos HTTP podem executar fluxos sem IDs manuais não documentados.
+- [ ] Atualizar arquivo `.http` com chamada raiz/health. **Aceite:** chamada funciona com endereço de desenvolvimento.
+- [ ] Adicionar exemplo HTTP de login com cookie jar. **Aceite:** refresh/logout reutilizam cookie corretamente.
+- [ ] Adicionar exemplo HTTP de consulta de catálogo. **Aceite:** demonstra paginação e filtros.
+- [ ] Adicionar exemplo HTTP de fluxo de pedido avulso e tracking. **Aceite:** token de tracking é usado no header correto.
+- [ ] Adicionar exemplo HTTP de fluxo QR, cesta e pedido individual. **Aceite:** usa token QR e token do participante nos pontos corretos.
+- [ ] Adicionar exemplo HTTP de solicitação e fechamento de conta. **Aceite:** demonstra perfil WAITER e estados necessários.
+- [ ] Atualizar OpenAPI com esquemas de segurança Bearer, cookies e headers de tokens. **Aceite:** consumidores conseguem identificar credenciais por endpoint.
+- [ ] Atualizar documentação de instalação e variáveis. **Aceite:** todos os nomes, defaults e validações correspondem à aplicação.
+- [ ] Documentar aplicação de migrations no deploy. **Aceite:** deploy aplica migrations antes de iniciar código novo.
+- [ ] Documentar deploy de produção e configuração CORS/cookies. **Aceite:** instruções cobrem HTTPS, Secure e SameSite.
+- [ ] Atualizar `README.md` para remover afirmações de scaffold quando os recursos forem entregues. **Aceite:** README lista somente capacidades existentes.
+- [ ] Atualizar `docs/TASKS.md` de acordo com funcionalidades entregues. **Aceite:** sem divergência entre checklist macro e roadmap.
+
+## Fase 10 — Verificação de equivalência e release
+
+- [ ] Exportar inventário de rotas HTTP implementadas. **Aceite:** método e caminho de cada endpoint podem ser comparados ao contrato.
+- [ ] Comparar todos os caminhos, métodos e prefixos com a especificação aprovada. **Aceite:** nenhuma rota ausente ou inesperada sem decisão registrada.
+- [ ] Comparar schemas de request/response com a especificação aprovada. **Aceite:** campos obrigatórios/opcionais, limites e casing conferem.
+- [ ] Comparar códigos HTTP e envelopes de erro. **Aceite:** casos 204/400/401/403/404/409/422 estão cobertos conforme rota.
+- [ ] Verificar matriz de autorização completa. **Aceite:** toda rota protegida tem caso permitido e proibido por perfil.
+- [ ] Verificar proteção de segredos em respostas e logs. **Aceite:** varredura dos logs/testes não encontra credenciais ou tokens em claro.
+- [ ] Verificar invariantes financeiras. **Aceite:** snapshots persistem e soma em centavos bate com fixtures.
+- [ ] Verificar concorrência de sessão, lote e conta em PostgreSQL real. **Aceite:** testes concorrentes confirmam atomicidade e conflitos esperados.
+- [ ] Verificar migrations em banco vazio. **Aceite:** banco final contém schema, constraints e índices esperados.
+- [ ] Verificar upgrade de banco com migration anterior representativa. **Aceite:** dados existentes permanecem íntegros.
+- [ ] Executar build, testes e lint conforme regras do projeto. **Aceite:** comandos terminam sem falhas; falhas ficam registradas para correção.
+- [ ] Auditar dependências por vulnerabilidades e versões pré-release. **Aceite:** nenhuma dependência RC e nenhum alerta conhecido sem resolução documentada.
+- [ ] Revisar documentação de release e limitações. **Aceite:** recursos fora de escopo permanecem explicitamente fora da entrega.
+
+## Fora do roadmap
+
+Não implementar sem mudança de escopo: frontend, imagem de QR Code, pagamentos, fotos/uploads, modificadores, traduções, tags dietéticas, WebSocket, notificações, Redis, recuperação de senha e relatórios de vendas.

@@ -2,27 +2,27 @@
 
 ## Objetivo e estado
 
-Este roadmap decompõe o produto definido em `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/RULES.md` e `docs/TASKS.md` em entregas pequenas, revisáveis e verificáveis. Todas as tarefas estão pendentes: o repositório contém apenas o scaffold ASP.NET Core/.NET 10 com endpoint `/weatherforecast`.
+Este roadmap decompõe o produto definido em `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/RULES.md` e `docs/TASKS.md` em entregas pequenas, revisáveis e verificáveis. A FASE 0 estabelece o scaffold ASP.NET Core/.NET 10 em camadas, remove `/weatherforecast` e define os contratos públicos iniciais.
 
 Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada como concluída quando seu critério estiver satisfeito. Itens de teste são tarefas explícitas; não presumir que a implementação de um endpoint incluiu validação, autorização, documentação ou cobertura de teste.
 
 ## Bloqueios de documentação a resolver primeiro
 
 - [x] Definir `/api` como prefixo obrigatório de todas as rotas HTTP da API e alinhar os documentos principais. **Aceite:** exemplos e especificações indicam `/api`; `/mesa/{token}` permanece caminho do frontend, não rota da API.
-- [ ] Revisar os links entre os documentos principais. **Aceite:** todos os links relativos apontam para os arquivos existentes após a organização final.
+- [x] Revisar os links entre os documentos principais. **Aceite:** todos os links relativos apontam para os arquivos existentes após a organização final.
 
 ## Fase 0 — Base de desenvolvimento
 
-- [ ] Remover o endpoint demonstrativo `GET /weatherforecast`. **Aceite:** a rota deixa de aparecer no runtime e no OpenAPI.
-- [ ] Definir a resposta da rota raiz `GET /`. **Aceite:** comportamento documentado e coberto por verificação HTTP.
-- [ ] Definir endpoint de saúde da aplicação. **Aceite:** resposta não expõe configuração, segredo ou estado interno sensível.
-- [ ] Criar solução .NET com projetos/camadas de API, aplicação, domínio e infraestrutura. **Aceite:** referências seguem a direção API → aplicação → domínio; infraestrutura implementa interfaces internas.
-- [ ] Criar projeto de testes unitários. **Aceite:** executa vazio no comando documentado.
-- [ ] Criar projeto de testes de integração HTTP. **Aceite:** inicia host de teste e executa uma chamada de ponta a ponta.
-- [ ] Definir convenções de namespaces, pastas, nullable e tratamento assíncrono. **Aceite:** convenções registradas e scaffold ajustado.
-- [ ] Criar configuração local do PostgreSQL 17. **Aceite:** sobe somente o banco e persiste dados em volume local.
-- [ ] Atualizar README com os comandos reais de inicialização do banco e API. **Aceite:** instruções correspondem ao estado entregue.
-- [ ] Fixar e verificar dependências estáveis compatíveis com .NET 10. **Aceite:** nenhuma dependência RC/pré-release e build restaura sem alertas de vulnerabilidade conhecidos.
+- [x] Remover o endpoint demonstrativo `GET /weatherforecast`. **Aceite:** a rota deixa de aparecer no runtime e no OpenAPI.
+- [x] Definir a resposta da rota raiz `GET /api`. **Aceite:** `200 application/json` com `{"name":"Cardápio API - .net core","version":"0.1.0","message":"Enjoy then silence..."}`, documentado e coberto por verificação HTTP.
+- [x] Definir endpoint de saúde `GET /api/health`. **Aceite:** `200 application/json` com somente `{"status":"ok"}`, sem configuração, segredo ou estado interno sensível.
+- [x] Criar solução .NET com projetos/camadas de API, aplicação, domínio e infraestrutura. **Aceite:** API referencia aplicação/domínio via camadas; infraestrutura referencia contratos de aplicação e domínio.
+- [x] Criar projeto de testes unitários. **Aceite:** executa vazio no comando documentado.
+- [x] Criar projeto de testes de integração HTTP. **Aceite:** inicia host de teste e executa chamadas HTTP de ponta a ponta para raiz/health; confirma rotas removidas e OpenAPI.
+- [x] Definir convenções de namespaces, pastas, nullable e tratamento assíncrono. **Aceite:** registradas em `docs/CONVENTIONS.md` e scaffold ajustado.
+- [ ] Criar configuração local do SQL Server 2022. **Aceite:** Compose sobe somente o banco e persiste dados em volume local. Configuração está implementada e validada; falta confirmar inicialização do container com credencial local.
+- [x] Atualizar README com os comandos reais de inicialização do banco e API. **Aceite:** instruções correspondem ao estado entregue.
+- [x] Fixar e verificar dependências estáveis compatíveis com .NET 10. **Aceite:** versões fixas sem sufixo pré-release e restore/build sem alertas de vulnerabilidade conhecidos.
 
 ## Fase 1 — Configuração e fronteira HTTP
 
@@ -48,7 +48,7 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 2 — Persistência e domínio
 
-- [ ] Selecionar e documentar a estratégia estável de acesso a PostgreSQL para .NET 10. **Aceite:** dependência aprovada pelas regras e sem versão RC.
+- [ ] Selecionar e documentar a estratégia estável de acesso a SQL Server para .NET 10. **Aceite:** dependência aprovada pelas regras e sem versão RC.
 - [ ] Criar conexão/escopo de persistência por requisição. **Aceite:** conexões são liberadas mesmo em erro.
 - [ ] Definir mecanismo de migrations. **Aceite:** migrations versionadas podem ser aplicadas em ambiente vazio.
 - [ ] Criar entidade `User` com UUID, nome, email, hash de senha e perfil. **Aceite:** email tem constraint única e perfil limitado a OWNER/MANAGER/WAITER/KITCHEN.
@@ -234,7 +234,7 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 - [ ] Verificar matriz de autorização completa. **Aceite:** toda rota protegida tem caso permitido e proibido por perfil.
 - [ ] Verificar proteção de segredos em respostas e logs. **Aceite:** varredura dos logs/testes não encontra credenciais ou tokens em claro.
 - [ ] Verificar invariantes financeiras. **Aceite:** snapshots persistem e soma em centavos bate com fixtures.
-- [ ] Verificar concorrência de sessão, lote e conta em PostgreSQL real. **Aceite:** testes concorrentes confirmam atomicidade e conflitos esperados.
+- [ ] Verificar concorrência de sessão, lote e conta em SQL Server real. **Aceite:** testes concorrentes confirmam atomicidade e conflitos esperados.
 - [ ] Verificar migrations em banco vazio. **Aceite:** banco final contém schema, constraints e índices esperados.
 - [ ] Verificar upgrade de banco com migration anterior representativa. **Aceite:** dados existentes permanecem íntegros.
 - [ ] Executar build, testes e lint conforme regras do projeto. **Aceite:** comandos terminam sem falhas; falhas ficam registradas para correção.

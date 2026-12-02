@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Cardapio.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Cardapio.Application/Cardapio.Application.csproj" />
+    <ProjectReference Include="../Cardapio.Domain/Cardapio.Domain.csproj" />
+  </ItemGroup>
+</Project>

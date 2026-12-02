@@ -4,7 +4,7 @@
 
 Antes de implementar uma feature, consulte os documentos relevantes:
 
-- [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md): contrato funcional completo, rotas, payloads, permissões, limites e critérios de equivalência. É a fonte de verdade para comportamento.
+- [`CARDAPIO_API_PROJECT.md`](docs/CARDAPIO_API_PROJECT.md): contrato funcional completo, rotas, payloads, permissões, limites e critérios de equivalência. É a fonte de verdade para comportamento.
 - [`docs/RULES.md`](docs/RULES.md): regras de implementação, segurança e compatibilidade.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) e [`docs/DESIGN.md`](docs/DESIGN.md): arquitetura alvo, fluxos e decisões de design.
 - [`docs/PRD.md`](docs/PRD.md): objetivos, usuários, escopo e critérios de sucesso.

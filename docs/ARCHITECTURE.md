@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). O repositório ainda contém somente o scaffold ASP.NET Core com `GET /weatherforecast`; os componentes abaixo são decisões e estrutura propostas, não funcionalidades já entregues.
+Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e infraestrutura local de SQL Server. Os demais componentes abaixo continuam como decisões e estrutura propostas até serem implementados.
 
 ## Visão geral
 

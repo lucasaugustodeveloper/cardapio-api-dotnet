@@ -1,46 +1,46 @@
 # Cardápio API (.NET)
 
-Projeto ASP.NET Core em .NET 10, atualmente no estágio inicial de scaffold. A especificação funcional completa está em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md); ela descreve o comportamento da implementação de referência em NestJS e serve como guia para a réplica em .NET. Os recursos descritos nela ainda não estão implementados neste projeto.
+API ASP.NET Core em .NET 10. A especificação funcional completa está em [`docs/CARDAPIO_API_PROJECT.md`](docs/CARDAPIO_API_PROJECT.md); as convenções de código estão em [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md).
 
 ## Requisitos
 
 - .NET SDK 10.0 ou superior
+- Docker Compose
 
-## Executar localmente
+## SQL Server local
 
-```bash
-dotnet restore
-dotnet run
-```
-
-O endereço local é informado pelo comando `dotnet run` e também pode ser ajustado em `Properties/launchSettings.json`.
-
-Para compilar:
+A configuração Compose inicia somente SQL Server 2022 e mantém os dados no volume `cardapio-sqlserver-data`.
 
 ```bash
-dotnet build
+cp .env.example .env
+# Edite .env e use uma senha local forte em MSSQL_SA_PASSWORD.
+docker compose up -d sqlserver
 ```
 
-## Estado atual
+O arquivo `.env` é local e ignorado pelo Git. O SQL Server fica disponível em `localhost:1433`. Ainda não há migrations ou conexão de persistência implementadas nesta fase.
 
-O scaffold registra o gerador OpenAPI do ASP.NET Core e expõe:
-
-- `GET /weatherforecast`: retorna cinco previsões de exemplo;
-- `/openapi/v1.json`: documento OpenAPI, mapeado somente no ambiente `Development`.
-
-O projeto ainda não possui os endpoints de autenticação, cardápio, pedidos, mesas ou contas descritos na especificação. Também não possui persistência SQL Server, migrations, seed, testes ou configuração de JWT implementados.
-
-## Exemplo de chamada
-
-Com a aplicação em execução, use o endereço exibido pelo `dotnet run`:
+## Executar e validar
 
 ```bash
-curl http://localhost:5062/weatherforecast
+dotnet restore Cardapio.sln
+dotnet run --project src/Cardapio.Api/Cardapio.Api.csproj
 ```
 
-O arquivo [`cardapio-api-dotnet.http`](cardapio-api-dotnet.http) contém uma chamada de exemplo para IDEs compatíveis com `.http`.
+Com a API em execução, `GET http://localhost:5062/api` retorna `{"name":"Cardápio API - .net core","version":"0.1.0","message":"Enjoy then silence..."}` e `GET http://localhost:5062/api/health` retorna `{"status":"ok"}`. O documento OpenAPI de desenvolvimento está em `GET /openapi/v1.json`.
 
-## Dependências principais
+```bash
+dotnet build Cardapio.sln -m:1 --no-incremental
+dotnet test Cardapio.sln -m:1
+```
 
-- `Microsoft.AspNetCore.OpenApi` 10.0.10
-- `Microsoft.OpenApi` 2.13.1
+Os projetos de teste estão em `tests/Cardapio.UnitTests` e `tests/Cardapio.IntegrationTests`. Os testes de integração desta fase usam o host em memória e não conectam nem alteram bancos de dados.
+
+## Estrutura
+
+- `src/Cardapio.Api`: fronteira HTTP e inicialização.
+- `src/Cardapio.Application`: casos de uso e contratos internos.
+- `src/Cardapio.Domain`: modelo e regras independentes de framework.
+- `src/Cardapio.Infrastructure`: adaptadores de persistência e serviços técnicos.
+- `tests/`: testes unitários e de integração HTTP.
+
+Autenticação, persistência, migrations e os fluxos de cardápio/pedidos/mesas continuam pendentes no [`ROADMAP.md`](ROADMAP.md).

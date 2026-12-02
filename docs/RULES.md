@@ -17,7 +17,7 @@ Antes de implementar uma feature, consulte os documentos pertinentes em `docs/`:
 - `docs/PRD.md`: objetivos e escopo do produto.
 - `docs/TASKS.md`: plano de trabalho e estado das tarefas.
 
-Estas regras orientam a implementação .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). O código atual ainda é um scaffold; não interpretar requisitos futuros como comportamento já disponível.
+Estas regras orientam a implementação .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A base HTTP da FASE 0 foi entregue; não interpretar requisitos futuros como comportamento já disponível.
 
 ## Fonte da verdade
 

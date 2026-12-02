@@ -1,6 +1,16 @@
-@cardapio_api_dotnet_HostAddress = http://localhost:5062
+@cardapio_api_HostAddress = http://localhost:5062
 
-GET {{cardapio_api_dotnet_HostAddress}}/weatherforecast/
+GET {{cardapio_api_HostAddress}}/api
+Accept: application/json
+
+###
+
+GET {{cardapio_api_HostAddress}}/api/health
+Accept: application/json
+
+###
+
+GET {{cardapio_api_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###

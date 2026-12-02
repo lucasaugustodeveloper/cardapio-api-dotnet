@@ -8,7 +8,7 @@ Este documento é uma especificação autossuficiente do comportamento implement
 
 Backend HTTP para um restaurante: expõe cardápio público, aceita pedidos avulsos e pedidos individuais de participantes em uma mesa identificada por token QR, permite que a equipe conduza os pedidos da aprovação à entrega e controla a conta da mesa até o fechamento. Não há pagamento online. O código gera o **token e o caminho** `/mesa/{token}` para cada mesa; a interface web e a imagem do QR Code pertencem a outro sistema.
 
-O serviço alvo da réplica é uma API ASP.NET Core em .NET 10 com SQL Server. A implementação de referência NestJS usa PostgreSQL, mas isso não altera o contrato funcional reproduzido. Todas as rotas HTTP da API usam obrigatoriamente o prefixo `/api`; por exemplo, a rota raiz funcional é `GET /api` e o login é `POST /api/auth/login`. Usa validação de entrada, autenticação JWT, cookies de renovação, políticas por perfil, OpenAPI e limite global de 100 requisições por 60 segundos. O caminho `/mesa/{token}` é relativo ao frontend e não é uma rota da API.
+O serviço alvo da réplica é uma API ASP.NET Core em .NET 10 com SQL Server. A implementação de referência NestJS usa PostgreSQL, mas isso não altera o contrato funcional reproduzido. Todas as rotas HTTP da API usam obrigatoriamente o prefixo `/api`; a raiz funcional é `GET /api`, o health check é `GET /api/health` e o login é `POST /api/auth/login`. A raiz retorna `{"name":"Cardápio API - .net core","version":"0.1.0","message":"Enjoy then silence..."}`. O health check retorna somente `{"status":"ok"}` e não expõe estado interno. A API usa validação de entrada, autenticação JWT, cookies de renovação, políticas por perfil, OpenAPI e limite global de 100 requisições por 60 segundos. O caminho `/mesa/{token}` é relativo ao frontend e não é uma rota da API.
 
 ## 2. Instalação e configuração local
 
@@ -103,6 +103,15 @@ Tokens QR, de participante e de acompanhamento são aleatórios, retornados em t
 ## 6. Contrato HTTP
 
 Todas as rotas listadas nesta seção devem ser publicadas sob `/api`. Por exemplo, `POST /auth/login` nesta tabela corresponde a `POST /api/auth/login`. `Bearer` significa `Authorization: Bearer <accessToken>`; `participante` significa `X-Table-Participant-Token`; `acompanhamento` significa `X-Order-Tracking-Token`. Os corpos de erro seguem o formato padrão de API (`statusCode`, `message`, `error`), às vezes com `code` ou `unavailableProductIds`. Entradas inválidas retornam 400; credencial inválida, 401/404 conforme rota; perfil proibido, 403; conflito de estado/concorrência, 409; total fora da faixa, 422.
+
+### Fundação HTTP
+
+| Método e rota | Acesso | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET /` | Público | Sem body, query ou credencial obrigatórios | 200 `application/json`: `{"name":"Cardápio API - .net core","version":"0.1.0","message":"Enjoy then silence..."}` |
+| `GET /health` | Público | Sem body, query ou credencial obrigatórios | 200 `application/json`: `{"status":"ok"}`; não inclui dependências, configuração ou diagnóstico interno |
+
+O prefixo `/api` é aplicado em runtime; portanto as rotas acima são publicadas em `/api` e `/api/health`. Rotas não publicadas, inclusive `/` sem prefixo e o endpoint removido `/weatherforecast`, retornam 404. O documento OpenAPI de desenvolvimento é publicado em `/openapi/v1.json`.
 
 ### Autenticação e equipe
 

@@ -2,7 +2,7 @@
 
 ## Estado
 
-Este PRD descreve o produto alvo da réplica .NET com base em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). O repositório atual ainda é um scaffold ASP.NET Core 10 com endpoint de previsão do tempo; as funcionalidades deste PRD não estão implementadas.
+Este PRD descreve o produto alvo da réplica .NET com base em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A base ASP.NET Core 10, os contratos iniciais de raiz/saúde e o ambiente local SQL Server estão implementados; as funcionalidades de autenticação, cardápio, pedidos, mesas e contas ainda estão pendentes.
 
 ## Problema
 

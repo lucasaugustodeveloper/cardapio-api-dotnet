@@ -1,15 +1,15 @@
 # Plano de trabalho
 
-O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). As caixas ficam desmarcadas até implementação e verificação. O scaffold atual ainda não entrega estes recursos.
+O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). As caixas são marcadas após implementação e verificação. A fundação HTTP e a solução em camadas já foram entregues; os demais recursos continuam pendentes.
 
 ## 1. Fundação
 
-- [ ] Remover o endpoint de exemplo `/weatherforecast` e definir endpoint raiz/health conforme decisão do contrato.
-- [ ] Organizar solução em API, aplicação, domínio e infraestrutura.
+- [x] Remover o endpoint de exemplo `/weatherforecast` e definir endpoint raiz/health conforme decisão do contrato.
+- [x] Organizar solução em API, aplicação, domínio e infraestrutura.
 - [ ] Validar configuração obrigatória (`ConnectionStrings__Default`, `JWT_SECRET`) e parâmetros (`PORT`, CORS, ambiente e SameSite).
 - [ ] Configurar SQL Server, persistência, migrations e ciclo de vida de conexão.
 - [ ] Configurar validação de entrada, formato de erro, CORS, rate limiting e OpenAPI.
-- [ ] Criar ambiente local reproduzível com SQL Server e instruções atualizadas.
+- [x] Criar ambiente local reproduzível com SQL Server e instruções atualizadas.
 - [ ] Configurar banco SQL Server exclusivo para testes de integração, separado do banco principal. **Aceite:** migrations, limpeza e fixtures dos testes apontam somente para o banco de teste.
 
 ## 2. Modelo e autenticação

@@ -2,7 +2,7 @@
 
 ## Estado
 
-Este PRD descreve o produto alvo da réplica .NET com base em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A base ASP.NET Core 10, autenticação/equipe, cardápio e pedidos avulsos com ciclo operacional estão implementados. Pedidos QR, mesas, sessões, cestas e contas ainda estão pendentes.
+Este PRD descreve o produto alvo da réplica .NET com base em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A base ASP.NET Core 10, autenticação/equipe, cardápio, pedidos avulsos com ciclo operacional, administração de mesas, tokens QR, entrada de participantes e cestas de sessão estão implementados. Envio de pedidos QR e contas de mesa permanecem pendentes.
 
 ## Problema
 
@@ -34,7 +34,7 @@ Frontend, imagem do QR Code, pagamentos, fotos/uploads, modificadores, traduçõ
 1. **Autenticação/equipe:** login, access token curto, refresh rotativo em cookie HttpOnly, logout e cadastro/listagem de equipe sem criação pública de OWNER.
 2. **Cardápio:** CRUD de categorias e produtos, filtros, paginação, disponibilidade e remoção lógica.
 3. **Pedidos:** criação avulsa, tracking por token, pedidos QR individuais, snapshots financeiros, cancelamento autorizado, transições e resumos.
-4. **Mesas/sessões:** emissão e revogação de token QR, entrada de participantes, cestas separadas e controle de revisão.
+4. **Mesas/sessões:** emissão e revogação de token QR, entrada de participantes, cestas separadas e controle de revisão. A administração de mesa, resolução QR, entrada e mutações das cestas estão implementadas; envio de pedidos QR permanece pendente.
 5. **Contas:** solicitação de fechamento, visão por participante, total não cancelado e fechamento por WAITER com total congelado.
 6. **Plataforma:** SQL Server, validação, autorização, CORS, rate limiting, OpenAPI e configuração segura.
 

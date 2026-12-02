@@ -39,13 +39,13 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 ## 5. Mesas, sessões e cestas
 
-- [ ] Implementar CRUD lógico de mesas, emissão/rotação/revogação de token e resolução QR.
-- [ ] Implementar conta/sessão ativa por mesa e entrada de múltiplos participantes.
-- [ ] Implementar token próprio do participante e isolamento de suas operações.
-- [ ] Implementar cesta, observações, limites e incremento de `revision`.
+- [x] Implementar gestão lógica de mesas, emissão/rotação/revogação de token e resolução QR.
+- [x] Implementar conta/sessão ativa por mesa e entrada concorrente de múltiplos participantes.
+- [x] Implementar token próprio do participante e isolamento de suas operações.
+- [x] Implementar cesta, observações, limites e incremento de `revision` com `If-Match`.
 - [ ] Implementar envio individual da cesta, limpeza atômica e alias legado `/confirm`.
-- [ ] Implementar saída do participante e cancelamento antes de PREPARING.
-- [ ] Testar concorrência de revisão, isolamento e atomicidade do envio.
+- [x] Implementar saída do participante limpando a cesta; cancelamento antes de PREPARING depende do envio QR e permanece pendente.
+- [x] Testar concorrência de revisão, isolamento e atomicidade da saída; testar atomicidade do envio após implementação da FASE 7.
 
 ## 6. Contas e operações em lote
 

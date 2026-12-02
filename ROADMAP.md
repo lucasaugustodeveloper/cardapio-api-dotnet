@@ -148,32 +148,32 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 6 — Mesas, tokens QR e sessão
 
-- [ ] Implementar `GET /tables/resolve/:token`. **Aceite:** só token válido de mesa ativa retorna `{label}`.
-- [ ] Implementar `GET /tables` para OWNER/MANAGER. **Aceite:** excluídas não aparecem; filtros active/from/to são validados.
-- [ ] Implementar `POST /tables`. **Aceite:** cria mesa e retorna `menuUrl` relativo `/mesa/{token}`.
-- [ ] Persistir somente hash do token QR. **Aceite:** token anterior não é recuperável do banco.
-- [ ] Implementar desativação de mesa. **Aceite:** `PATCH /tables/:id/deactivate` bloqueia resolução/entrada futura.
-- [ ] Implementar rotação QR. **Aceite:** `PATCH /tables/:id/qr-token` invalida token antigo e retorna novo menuUrl.
-- [ ] Implementar exclusão lógica de mesa. **Aceite:** `DELETE /tables/:id` desativa, revoga token e retorna 204.
-- [ ] Implementar entrada pública de participante por QR. **Aceite:** `POST /table-order-sessions` valida mesa/token e nome.
-- [ ] Criar conta OPEN e sessão na primeira entrada. **Aceite:** conta e sessão são criadas atomicamente.
-- [ ] Fazer entradas subsequentes juntarem a sessão ativa. **Aceite:** participantes da mesma visita recebem sessionId comum.
-- [ ] Emitir token individual de participante. **Aceite:** token aparece na resposta uma vez e somente hash persiste.
-- [ ] Implementar autenticação por `X-Table-Participant-Token`. **Aceite:** token dá acesso apenas à participação correspondente.
-- [ ] Implementar `GET /table-order-sessions/:sessionId`. **Aceite:** mostra participantes ativos, cestas, pedidos, revision e total de cestas.
-- [ ] Implementar validação de observação de item (máximo 500 caracteres). **Aceite:** acima do limite retorna 400.
-- [ ] Implementar validação de observação de participante (máximo 500 caracteres). **Aceite:** acima do limite retorna 400.
-- [ ] Implementar `POST /table-order-sessions/:sessionId/items`. **Aceite:** adiciona/atualiza item da cesta do participante autenticado.
-- [ ] Rejeitar produto indisponível/removido na cesta. **Aceite:** produto não é inserido nem atualizado.
-- [ ] Implementar unicidade de produto por participante na cesta. **Aceite:** nova adição do mesmo produto atualiza item existente.
-- [ ] Implementar quantidades de cesta entre 1 e 99. **Aceite:** limites inválidos são rejeitados.
-- [ ] Implementar `PUT /table-order-sessions/:sessionId/participants/me/observation`. **Aceite:** observação vazia limpa o campo.
-- [ ] Implementar `DELETE /table-order-sessions/:sessionId/items/:itemId`. **Aceite:** participante não remove item de outra pessoa.
-- [ ] Implementar `POST /table-order-sessions/:sessionId/leave`. **Aceite:** participante é desativado e sua cesta limpa atomicamente.
-- [ ] Incrementar `revision` em cada mutação da sessão. **Aceite:** leitura reflete revisão monotônica após escrita.
-- [ ] Exigir revisão esperada nas escritas conforme contrato. **Aceite:** revisão obsoleta retorna 409 sem modificar dados.
-- [ ] Serializar mutações concorrentes da mesma sessão. **Aceite:** não há perda de atualização nem revisão duplicada.
-- [ ] Testar token inválido/rotacionado, sessão ativa, isolamento e concorrência. **Aceite:** cenários automatizados cobrem acesso cruzado e corrida.
+- [x] Implementar `GET /tables/resolve/:token`. **Aceite:** só token válido de mesa ativa retorna `{label}`.
+- [x] Implementar `GET /tables` para OWNER/MANAGER. **Aceite:** excluídas não aparecem; filtros active/from/to são validados.
+- [x] Implementar `POST /tables`. **Aceite:** cria mesa e retorna `menuUrl` relativo `/mesa/{token}`.
+- [x] Persistir somente hash do token QR. **Aceite:** token anterior não é recuperável do banco.
+- [x] Implementar desativação de mesa. **Aceite:** `PATCH /tables/:id/deactivate` bloqueia resolução/entrada futura.
+- [x] Implementar rotação QR. **Aceite:** `PATCH /tables/:id/qr-token` invalida token antigo e retorna novo menuUrl.
+- [x] Implementar exclusão lógica de mesa. **Aceite:** `DELETE /tables/:id` desativa, revoga token e retorna 204.
+- [x] Implementar entrada pública de participante por QR. **Aceite:** `POST /table-order-sessions` valida mesa/token e nome.
+- [x] Criar conta OPEN e sessão na primeira entrada. **Aceite:** conta e sessão são criadas atomicamente.
+- [x] Fazer entradas subsequentes juntarem a sessão ativa. **Aceite:** participantes da mesma visita recebem sessionId comum.
+- [x] Emitir token individual de participante. **Aceite:** token aparece na resposta uma vez e somente hash persiste.
+- [x] Implementar autenticação por `X-Table-Participant-Token`. **Aceite:** token dá acesso apenas à participação correspondente.
+- [x] Implementar `GET /table-order-sessions/:sessionId`. **Aceite:** mostra participantes ativos, cestas, pedidos, revision e total de cestas.
+- [x] Implementar validação de observação de item (máximo 500 caracteres). **Aceite:** acima do limite retorna 400.
+- [x] Implementar validação de observação de participante (máximo 500 caracteres). **Aceite:** acima do limite retorna 400.
+- [x] Implementar `POST /table-order-sessions/:sessionId/items`. **Aceite:** adiciona/atualiza item da cesta do participante autenticado.
+- [x] Rejeitar produto indisponível/removido na cesta. **Aceite:** produto não é inserido nem atualizado.
+- [x] Implementar unicidade de produto por participante na cesta. **Aceite:** nova adição do mesmo produto atualiza item existente.
+- [x] Implementar quantidades de cesta entre 1 e 99. **Aceite:** limites inválidos são rejeitados.
+- [x] Implementar `PUT /table-order-sessions/:sessionId/participants/me/observation`. **Aceite:** observação vazia limpa o campo.
+- [x] Implementar `DELETE /table-order-sessions/:sessionId/items/:itemId`. **Aceite:** participante não remove item de outra pessoa.
+- [x] Implementar `POST /table-order-sessions/:sessionId/leave`. **Aceite:** participante é desativado e sua cesta limpa atomicamente.
+- [x] Incrementar `revision` em cada mutação da sessão. **Aceite:** leitura reflete revisão monotônica após escrita.
+- [x] Exigir revisão esperada nas escritas conforme contrato. **Aceite:** revisão obsoleta retorna 409 sem modificar dados.
+- [x] Serializar mutações concorrentes da mesma sessão. **Aceite:** não há perda de atualização nem revisão duplicada.
+- [x] Testar token inválido/rotacionado, sessão ativa, isolamento e concorrência. **Aceite:** cenários automatizados cobrem acesso cruzado e corrida.
 
 ## Fase 7 — Envio de pedido QR e operações de mesa
 

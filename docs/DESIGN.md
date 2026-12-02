@@ -57,6 +57,7 @@ Participante solicita fechamento com todas as cestas ativas vazias → conta fic
 
 - Catálogo público mostra somente produtos ativos e disponíveis; OWNER/MANAGER podem consultar indisponíveis e removidos conforme filtros documentados.
 - Token de acompanhamento, token de participante e token QR são credenciais bearer próprias, em headers ou path conforme a rota; não confiar em UUID isolado como autorização.
+- Escritas de sessão usam `If-Match: "{revision}"`; entrada, edição, remoção e saída são serializadas na transação e incrementam a revisão uma vez. Ausência de revisão válida retorna 400; revisão obsoleta retorna 409.
 - A conta soma pedidos não cancelados, inclusive pendentes. A lista `orders[]` de conta mostra somente pedidos aprovados por WAITER e não cancelados; essa diferença deve ser explicada na documentação da API.
 - Totais por pessoa usam ID de participante, não nome, para evitar juntar pessoas homônimas.
 

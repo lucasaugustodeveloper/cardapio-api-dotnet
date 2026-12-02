@@ -3,14 +3,17 @@ using Cardapio.Api.Configuration;
 using Cardapio.Api.Http;
 using Cardapio.Api.Menu;
 using Cardapio.Api.Orders;
+using Cardapio.Api.Tables;
 using Cardapio.Application.Identity;
 using Cardapio.Application.Menu;
 using Cardapio.Application.Orders;
 using Cardapio.Application.Security;
 using Cardapio.Application.Time;
+using Cardapio.Application.Tables;
 using Cardapio.Infrastructure.Persistence;
 using Cardapio.Infrastructure.Menu;
 using Cardapio.Infrastructure.Orders;
+using Cardapio.Infrastructure.Tables;
 using Cardapio.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -46,6 +49,7 @@ builder.Services.AddCardapioPersistence(builder.Configuration.GetConnectionStrin
 builder.Services.AddScoped<IIdentityStore, IdentityStore>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<ITableService, TableService>();
 builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
 builder.Services.AddSingleton<IClock, Cardapio.Infrastructure.Time.SystemClock>();
 builder.Services.AddSingleton<PasswordHashingService>();
@@ -72,7 +76,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddCors(options => options.AddPolicy("ApiCors", policy =>
     policy.WithOrigins(runtimeSettings.CorsOrigins.ToArray())
         .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-        .WithHeaders("Authorization", "Content-Type", "X-Order-Tracking-Token", "X-Table-Participant-Token")
+        .WithHeaders("Authorization", "Content-Type", "If-Match", "X-Order-Tracking-Token", "X-Table-Participant-Token")
         .AllowCredentials()));
 builder.Services.AddRateLimiter(options =>
 {
@@ -131,6 +135,7 @@ api.MapGet("/health", () => Results.Ok(new { Status = "ok" }))
 api.MapAuthAndTeamEndpoints();
 api.MapMenuEndpoints();
 api.MapOrderEndpoints();
+api.MapTableEndpoints();
 
 if (runtimeSettings.IsDevelopment)
 {

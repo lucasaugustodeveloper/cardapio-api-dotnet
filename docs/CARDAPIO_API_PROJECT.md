@@ -185,18 +185,18 @@ O resumo operacional considera por padrão o dia atual em `America/Sao_Paulo`; `
 
 | Método e rota | Acesso | Entrada / resultado |
 | --- | --- | --- |
-| `GET /tables/resolve/:token` | Público | `{label}` se token QR aponta para mesa ativa |
-| `GET /tables` | OWNER, MANAGER | Lista mesas não excluídas; filtros `active`, `from`, `to` (fechamento de conta) |
-| `POST /tables` | OWNER, MANAGER | `{label}` → mesa e `menuUrl` com token QR novo |
-| `PATCH /tables/:id/deactivate` | OWNER, MANAGER | Desativa mesa |
-| `PATCH /tables/:id/qr-token` | OWNER, MANAGER | Revoga token anterior e retorna `menuUrl` novo |
-| `DELETE /tables/:id` | OWNER, MANAGER | Exclusão lógica: desativa e revoga token; 204 |
-| `POST /table-order-sessions` | Público com token QR | `{tableToken,name}` → sessão, `participantId`, `participantToken` |
-| `GET /table-order-sessions/:sessionId` | Token do participante | Visão da sessão, participantes ativos, cestas, pedidos, revisão e total da cesta |
-| `POST /table-order-sessions/:sessionId/items` | Token do participante | `{productId,quantity,observation?}`; insere/atualiza **sua** cesta |
-| `PUT /table-order-sessions/:sessionId/participants/me/observation` | Token do participante | `{observation}`; string vazia limpa observação |
-| `DELETE /table-order-sessions/:sessionId/items/:itemId` | Token do participante | Remove item da própria cesta |
-| `POST /table-order-sessions/:sessionId/leave` | Token do participante | Desativa participante e limpa sua cesta |
+| `GET /tables/resolve/:token` | Público | `{label}` se token QR aponta para mesa ativa; token desconhecido, rotacionado, desativado ou removido → 404 |
+| `GET /tables` | OWNER, MANAGER | `active` opcional (`true`/`false`); `from` e `to` opcionais em ISO 8601 com fuso, exigidos juntos e com `from < to`. Filtra pelo último fechamento no intervalo `[from,to)`; retorna `[{id,label,active,createdAt,updatedAt,lastClosedAt}]`, exclui removidas; entrada inválida → 400 |
+| `POST /tables` | OWNER, MANAGER | `{label}` de 1–80 caracteres não brancos → 201 `{id,label,menuUrl}`; `menuUrl` relativo `/mesa/{token}`. Token em claro aparece só nessa emissão; tabela persiste apenas hash SHA-256. Entrada inválida → 400 |
+| `PATCH /tables/:id/deactivate` | OWNER, MANAGER | Desativa mesa; 204. QR deixa de resolver e novas entradas são recusadas; ID ausente/removido → 404 |
+| `PATCH /tables/:id/qr-token` | OWNER, MANAGER | Revoga token anterior e retorna 200 `{id,label,menuUrl}` com token aleatório novo; ID ausente/removido → 404 |
+| `DELETE /tables/:id` | OWNER, MANAGER | Exclusão lógica: desativa e revoga token; 204; ID ausente/removido → 404 |
+| `POST /table-order-sessions` | Público com token QR | `{tableToken,name}` com nome de 1–120 caracteres não brancos → 201 `{sessionId,participantId,participantToken,revision}`; mesa/token inválido → 404, conta que não aceita entrada → 409. Primeira entrada cria conta `OPEN` e sessão atomicamente; entradas seguintes juntam-se à sessão ativa. Persiste somente hash SHA-256 do token individual |
+| `GET /table-order-sessions/:sessionId` | Token do participante (`X-Table-Participant-Token`) | 200 `{id,tableId,accountId,revision,participants,orders,basketTotalCents}`; `participants[]` contém `{id,name,observation?,basket[]}` e cada item `{id,productId,productName,quantity,observation?,lineTotalCents}`. Inclui somente participantes ativos; token ausente → 401, token/sessão incompatível → 404 |
+| `POST /table-order-sessions/:sessionId/items` | Token do participante e `If-Match: "{revision}"` | `{productId,quantity,observation?}`; quantidade 1–99 e observação até 500 caracteres. Insere/atualiza produto na **própria** cesta; retorna 200 `{session,itemId}`. Produto indisponível/removido → 409 |
+| `PUT /table-order-sessions/:sessionId/participants/me/observation` | Token do participante e `If-Match: "{revision}"` | `{observation}` com até 500 caracteres; string vazia limpa e retorna a sessão atualizada |
+| `DELETE /table-order-sessions/:sessionId/items/:itemId` | Token do participante e `If-Match: "{revision}"` | Remove item da própria cesta; 204; item de outra pessoa/inexistente → 404 |
+| `POST /table-order-sessions/:sessionId/leave` | Token do participante e `If-Match: "{revision}"` | Desativa participante e limpa sua cesta atomicamente; 204 |
 | `POST /table-order-sessions/:sessionId/orders` | Token do participante | Transforma só sua cesta em pedido individual, limpa a cesta, retorna pedido e tracking token |
 | `POST /table-order-sessions/:sessionId/confirm` | Token do participante | Alias legado do envio individual; acrescenta `confirmed:true` |
 | `GET /table-order-sessions/:sessionId/account` | Token do participante | Conta pública da visita, mesmo após fechamento |
@@ -208,7 +208,7 @@ O resumo operacional considera por padrão o dia atual em `America/Sao_Paulo`; `
 | `GET /tables/:tableId/account` | WAITER | Conta ativa e valores discriminados por pessoa |
 | `POST /tables/:tableId/account/close` | WAITER | Fecha conta solicitada, congela total, libera mesa para visita futura |
 
-O primeiro participante que entra por QR cria uma conta `OPEN` e uma sessão ativa; outros entram na mesma sessão. Cada participante tem token próprio e só altera sua cesta. A sessão mostra as cestas dos participantes ativos, mas **cada envio gera um pedido separado**; ninguém precisa confirmar a cesta dos demais. Quantidade por item: 1 a 99; observação por item e por participante: até 500 caracteres. Toda alteração na sessão incrementa `revision`; uma escrita concorrente com revisão antiga recebe 409.
+O primeiro participante que entra por QR cria uma conta `OPEN` e uma sessão ativa; outros entram na mesma sessão. Cada participante tem token próprio e só altera sua cesta. A sessão mostra as cestas dos participantes ativos, mas **cada envio gera um pedido separado**; ninguém precisa confirmar a cesta dos demais. Quantidade por item: 1 a 99; observação por item e por participante: até 500 caracteres. Toda alteração na sessão, inclusive entrada de participante, incrementa `revision`. Escritas levam a revisão lida no cabeçalho `If-Match` como ETag forte entre aspas (por exemplo, `If-Match: "3"`); ausência/formato inválido retorna 400 e revisão antiga/conflito concorrente retorna 409 sem aplicar alteração parcial.
 
 A conta soma todos os pedidos da visita que não foram cancelados, inclusive os ainda pendentes. Nas respostas de conta (`/account` público e do garçom), `orders[]` exibe **somente pedidos aprovados por usuário com perfil WAITER** e não cancelados; o total pode, portanto, superar a soma dos itens visíveis. `totalsByPerson` na visão do garçom usa o ID do participante para separar pessoas com o mesmo nome. O pedido de fechamento exige todas as cestas ativas vazias, passa a conta para `CLOSE_REQUESTED` e bloqueia novos envios. Apenas WAITER fecha; o total final é congelado, sem registrar pagamento. As operações em lote são transacionais: uma mudança concorrente impede atualização parcial.
 

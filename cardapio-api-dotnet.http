@@ -29,3 +29,101 @@ GET {{cardapio_api_HostAddress}}/swagger/v1/swagger.json
 Accept: application/json
 
 ###
+
+### FASE 6 — listar mesas (manager)
+@managerAccessToken = replace-with-access-token
+@tableId = 00000000-0000-0000-0000-000000000000
+@tableToken = replace-with-qr-token-returned-by-create-or-rotation
+@sessionId = 00000000-0000-0000-0000-000000000000
+@participantToken = replace-with-participant-token-returned-by-entry
+@productId = 00000000-0000-0000-0000-000000000000
+@basketItemId = 00000000-0000-0000-0000-000000000000
+@sessionRevision = 0
+
+GET {{cardapio_api_HostAddress}}/api/tables?active=true
+Authorization: Bearer {{managerAccessToken}}
+Accept: application/json
+
+### Criar mesa (salve o menuUrl da resposta; token não é consultável depois)
+POST {{cardapio_api_HostAddress}}/api/tables
+Authorization: Bearer {{managerAccessToken}}
+Content-Type: application/json
+
+{
+  "label": "Mesa 12"
+}
+
+### Resolver token QR
+GET {{cardapio_api_HostAddress}}/api/tables/resolve/{{tableToken}}
+Accept: application/json
+
+### Rotacionar token QR (o token anterior deixa de funcionar)
+PATCH {{cardapio_api_HostAddress}}/api/tables/{{tableId}}/qr-token
+Authorization: Bearer {{managerAccessToken}}
+
+### Desativar mesa
+PATCH {{cardapio_api_HostAddress}}/api/tables/{{tableId}}/deactivate
+Authorization: Bearer {{managerAccessToken}}
+
+### Entrar na sessão via QR (guarde sessionId e participantToken da resposta)
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions
+Content-Type: application/json
+
+{
+  "tableToken": "{{tableToken}}",
+  "name": "Ana"
+}
+
+### Consultar sessão (retorna participantes ativos, cestas, pedidos, revision e basketTotalCents)
+GET {{cardapio_api_HostAddress}}/api/table-order-sessions/{{sessionId}}
+X-Table-Participant-Token: {{participantToken}}
+Accept: application/json
+
+### Adicionar ou atualizar item (If-Match deve usar a revision lida mais recentemente)
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{sessionId}}/items
+X-Table-Participant-Token: {{participantToken}}
+If-Match: "{{sessionRevision}}"
+Content-Type: application/json
+
+{
+  "productId": "{{productId}}",
+  "quantity": 1,
+  "observation": "Sem cebola"
+}
+
+### Atualizar observação do participante; string vazia limpa
+PUT {{cardapio_api_HostAddress}}/api/table-order-sessions/{{sessionId}}/participants/me/observation
+X-Table-Participant-Token: {{participantToken}}
+If-Match: "{{sessionRevision}}"
+Content-Type: application/json
+
+{
+  "observation": "Alergia a amendoim"
+}
+
+### Remover item próprio da cesta
+DELETE {{cardapio_api_HostAddress}}/api/table-order-sessions/{{sessionId}}/items/{{basketItemId}}
+X-Table-Participant-Token: {{participantToken}}
+If-Match: "{{sessionRevision}}"
+
+### Sair e limpar cesta atomicamente
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{sessionId}}/leave
+X-Table-Participant-Token: {{participantToken}}
+If-Match: "{{sessionRevision}}"
+
+### Excluir mesa logicamente (desativa e revoga QR)
+DELETE {{cardapio_api_HostAddress}}/api/tables/{{tableId}}
+Authorization: Bearer {{managerAccessToken}}
+
+### Entrada inválida: quantidade 100 deve retornar 400
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{sessionId}}/items
+X-Table-Participant-Token: {{participantToken}}
+If-Match: "{{sessionRevision}}"
+Content-Type: application/json
+
+{
+  "productId": "{{productId}}",
+  "quantity": 100
+}
+
+###

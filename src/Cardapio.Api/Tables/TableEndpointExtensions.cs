@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text.Json;
 using Cardapio.Api.Http;
 using Cardapio.Application.Tables;
@@ -33,6 +34,18 @@ public static class TableEndpointExtensions
             .WithApiErrorResponses().Produces(204).Produces(401).Produces(404).Produces(409);
         api.MapPost("/table-order-sessions/{sessionId:guid}/leave", LeaveAsync).WithName("LeaveTableOrderSession").WithTags("Table sessions")
             .WithApiErrorResponses().Produces(204).Produces(401).Produces(409);
+        api.MapPost("/table-order-sessions/{sessionId:guid}/orders", SubmitOrderAsync).WithName("SubmitTableParticipantOrder")
+            .WithTags("Table sessions").WithApiErrorResponses().Produces<TableOrderView>(201).Produces(401).Produces(404).Produces(409).Produces(422);
+        api.MapPost("/table-order-sessions/{sessionId:guid}/confirm", ConfirmOrderAsync).WithName("ConfirmTableParticipantOrder")
+            .WithTags("Table sessions").WithApiErrorResponses().Produces<TableOrderView>(201).Produces(401).Produces(404).Produces(409).Produces(422);
+
+        var operations = api.MapGroup("/tables/{tableId:guid}/orders").RequireAuthorization("Waiters").WithTags("Table orders");
+        operations.MapGet("", GetTableOrdersAsync).WithName("GetTableOrders").WithApiErrorResponses()
+            .Produces<TableOrdersView>(200).Produces(403).Produces(404);
+        operations.MapPost("/send-to-kitchen", SendTableOrdersToKitchenAsync).WithName("SendTableOrdersToKitchen")
+            .WithApiErrorResponses().Produces<TableBatchResult>(200).Produces(403).Produces(404).Produces(409);
+        operations.MapPost("/cancel", CancelTableOrdersAsync).WithName("CancelTableOrders")
+            .WithApiErrorResponses().Produces<TableBatchResult>(200).Produces(403).Produces(404).Produces(409);
     }
 
     private static async Task<IResult> ResolveAsync(string token, ITableService tables, CancellationToken ct)
@@ -127,6 +140,33 @@ public static class TableEndpointExtensions
         return Results.NoContent();
     }
 
+    private static async Task<IResult> SubmitOrderAsync(Guid sessionId,
+        [FromHeader(Name = "X-Table-Participant-Token")] string? participantToken, ITableService tables, CancellationToken ct)
+    {
+        var result = await tables.SubmitOrderAsync(sessionId, ParticipantToken(participantToken), ct);
+        return Results.Created($"/api/orders/{result.Id}", result);
+    }
+
+    private static async Task<IResult> ConfirmOrderAsync(Guid sessionId,
+        [FromHeader(Name = "X-Table-Participant-Token")] string? participantToken, ITableService tables, CancellationToken ct)
+    {
+        var result = await tables.SubmitOrderAsync(sessionId, ParticipantToken(participantToken), ct);
+        return Results.Created($"/api/orders/{result.Id}", result with { Confirmed = true });
+    }
+
+    private static async Task<IResult> GetTableOrdersAsync(Guid tableId, ITableService tables, CancellationToken ct) =>
+        Results.Ok(await tables.GetTableOrdersAsync(tableId, ct));
+
+    private static async Task<IResult> SendTableOrdersToKitchenAsync(Guid tableId, ClaimsPrincipal user, ITableService tables, CancellationToken ct)
+    {
+        if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            throw new ApiException(401, "Authentication required.");
+        return Results.Ok(await tables.SendTableOrdersToKitchenAsync(tableId, userId, Role(user), ct));
+    }
+
+    private static async Task<IResult> CancelTableOrdersAsync(Guid tableId, ITableService tables, CancellationToken ct) =>
+        Results.Ok(await tables.CancelTableOrdersAsync(tableId, ct));
+
     private static TableFilters ParseFilters(string? active, string? from, string? to)
     {
         bool? parsedActive = null;
@@ -149,6 +189,8 @@ public static class TableEndpointExtensions
         if (string.IsNullOrWhiteSpace(value)) throw new ApiException(401, "Participant token is required.");
         return value;
     }
+
+    private static string Role(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
     private static int ExpectedRevision(string? header)
     {

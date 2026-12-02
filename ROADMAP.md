@@ -177,19 +177,19 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 7 — Envio de pedido QR e operações de mesa
 
-- [ ] Implementar envio de cesta por participante. **Aceite:** cria um pedido individual apenas com os itens daquela cesta.
-- [ ] Criar snapshots no envio de cesta. **Aceite:** nome/preço/participante/observação ficam congelados no pedido.
-- [ ] Limpar a cesta enviada na mesma transação da criação do pedido. **Aceite:** falha em qualquer etapa não deixa pedido/cesta parcialmente alterados.
-- [ ] Retornar tracking token no envio. **Aceite:** texto só retorna na resposta e hash é persistido.
-- [ ] Implementar `POST /table-order-sessions/:sessionId/orders`. **Aceite:** exige token próprio e rejeita sessão/conta bloqueada.
-- [ ] Implementar alias legado `/table-order-sessions/:sessionId/confirm`. **Aceite:** mesmo efeito de envio e resposta acrescenta `confirmed:true`.
-- [ ] Implementar cancelamento pelo participante criador. **Aceite:** cancela antes de PREPARING; depois disso retorna conflito/negação conforme contrato.
-- [ ] Implementar `GET /tables/:tableId/orders`. **Aceite:** OWNER/MANAGER/WAITER veem pedidos não cancelados da conta ativa, inclusive pendentes, com total correspondente.
-- [ ] Implementar envio para cozinha em lote. **Aceite:** aprova todos pendentes da conta em transação e registra auditoria individual.
-- [ ] Implementar cancelamento em lote. **Aceite:** cancela todos PENDING_WAITRESS/SENT_TO_KITCHEN da conta em transação.
-- [ ] Impedir lote parcialmente aplicado em conflito concorrente. **Aceite:** uma corrida aborta toda a transação.
-- [ ] Implementar autorização de lote para OWNER/MANAGER/WAITER. **Aceite:** outros perfis recebem 403.
-- [ ] Testar lote vazio, lote concorrente, falha intermediária e contagem de afetados. **Aceite:** não há atualização parcial.
+- [x] Implementar envio de cesta por participante. **Aceite:** cria um pedido individual apenas com os itens daquela cesta.
+- [x] Criar snapshots no envio de cesta. **Aceite:** nome/preço/participante/observação ficam congelados no pedido.
+- [x] Limpar a cesta enviada na mesma transação da criação do pedido. **Aceite:** falha em qualquer etapa não deixa pedido/cesta parcialmente alterados.
+- [x] Retornar tracking token no envio. **Aceite:** texto só retorna na resposta e hash é persistido.
+- [x] Implementar `POST /table-order-sessions/:sessionId/orders`. **Aceite:** exige token próprio e rejeita sessão/conta bloqueada.
+- [x] Implementar alias legado `/table-order-sessions/:sessionId/confirm`. **Aceite:** mesmo efeito de envio e resposta acrescenta `confirmed:true`.
+- [x] Implementar cancelamento pelo participante criador. **Aceite:** cancela antes de PREPARING; depois disso retorna conflito/negação conforme contrato.
+- [x] Implementar `GET /tables/:tableId/orders`. **Aceite:** OWNER/MANAGER/WAITER veem pedidos não cancelados da conta ativa, inclusive pendentes, com total correspondente.
+- [x] Implementar envio para cozinha em lote. **Aceite:** aprova todos pendentes da conta em transação e registra auditoria individual.
+- [x] Implementar cancelamento em lote. **Aceite:** cancela todos PENDING_WAITRESS/SENT_TO_KITCHEN da conta em transação.
+- [x] Impedir lote parcialmente aplicado em conflito concorrente. **Aceite:** uma corrida aborta toda a transação.
+- [x] Implementar autorização de lote para OWNER/MANAGER/WAITER. **Aceite:** outros perfis recebem 403.
+- [x] Testar lote vazio, lote concorrente, falha intermediária e contagem de afetados. **Aceite:** não há atualização parcial.
 
 ## Fase 8 — Conta da mesa
 

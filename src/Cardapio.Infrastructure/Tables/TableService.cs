@@ -1,5 +1,6 @@
 using System.Data;
 using Cardapio.Application.Security;
+using Cardapio.Application.Orders;
 using Cardapio.Application.Tables;
 using Cardapio.Application.Time;
 using Cardapio.Domain;
@@ -134,6 +135,123 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         return await BuildSessionViewAsync(sessionId, cancellationToken);
     }
 
+    public async Task<TableOrderView> SubmitOrderAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var session = await database.TableOrderSessions
+            .FromSqlInterpolated($"SELECT * FROM [TableOrderSessions] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {sessionId} AND [IsActive] = 1")
+            .Include(row => row.TableAccount).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new TableOperationException(404, "Session not found.");
+        var participant = await FindParticipantAsync(sessionId, participantToken, cancellationToken)
+            ?? throw new TableOperationException(404, "Participant or session not found.");
+        if (session.TableAccount.Status != TableAccountStatus.Open)
+            throw new TableOperationException(409, "The table account is not open.");
+
+        var basket = await database.TableOrderItems.Include(row => row.Product)
+            .Where(row => row.ParticipantId == participant.Id).OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
+        if (basket.Length == 0) throw new TableOperationException(409, "The participant basket is empty.");
+        if (basket.Any(row => !row.Product.Available || row.Product.DeletedAt is not null))
+            throw new TableOperationException(409, "A basket product is no longer available.");
+        var prices = basket.Select(row => PriceCents.TryCreate(row.Product.PriceCents, out var price)
+            ? new OrderLinePriceInput(price, row.Quantity)
+            : throw new TableOperationException(422, "Order total is outside the supported range.")).ToArray();
+        if (!OrderPricing.TryCalculate(prices, out var totals))
+            throw new TableOperationException(422, "Order total is outside the supported range.");
+
+        var now = clock.UtcNow;
+        var trackingToken = tokens.Generate();
+        var order = new Order
+        {
+            CustomerName = participant.Name,
+            DiningTableId = session.DiningTableId,
+            TableAccountId = session.TableAccountId,
+            SessionId = session.Id,
+            ParticipantId = participant.Id,
+            Status = OrderStatus.PendingWaitress,
+            SubtotalCents = totals.SubtotalCents,
+            TotalCents = totals.TotalCents,
+            TrackingTokenHash = tokens.Hash(trackingToken),
+            CreatedAt = now
+        };
+        for (var index = 0; index < basket.Length; index++)
+        {
+            var source = basket[index];
+            var priced = totals.Items[index];
+            order.Items.Add(new OrderItem
+            {
+                ProductId = source.ProductId,
+                ParticipantId = participant.Id,
+                ProductNameSnapshot = source.Product.Name,
+                UnitPriceCents = priced.UnitPriceCents,
+                Quantity = priced.Quantity,
+                LineTotalCents = priced.LineTotalCents,
+                ParticipantNameSnapshot = participant.Name,
+                Observation = source.Observation
+            });
+        }
+
+        database.Orders.Add(order);
+        database.TableOrderItems.RemoveRange(basket);
+        session.Revision++;
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ToTableOrderView(order, trackingToken);
+    }
+
+    public async Task<TableOrdersView> GetTableOrdersAsync(Guid tableId, CancellationToken cancellationToken)
+    {
+        var accountId = await database.TableAccounts.AsNoTracking()
+            .Where(row => row.DiningTableId == tableId && row.Status != TableAccountStatus.Closed)
+            .Select(row => (Guid?)row.Id).SingleOrDefaultAsync(cancellationToken);
+        if (accountId is null) throw new TableOperationException(404, "No active table account was found.");
+        var orders = await database.Orders.AsNoTracking().Include(row => row.Items)
+            .Where(row => row.TableAccountId == accountId && row.Status != OrderStatus.Cancelled)
+            .OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArrayAsync(cancellationToken);
+        var views = orders.Select(order => ToTableOrderView(order)).ToArray();
+        return new TableOrdersView(views, views.Sum(order => (long)order.TotalCents));
+    }
+
+    public async Task<TableBatchResult> SendTableOrdersToKitchenAsync(Guid tableId, Guid userId, string role, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var account = await LockActiveAccountAsync(tableId, cancellationToken);
+        var orders = await database.Orders.Where(row => row.TableAccountId == account.Id && row.Status == OrderStatus.PendingWaitress)
+            .OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
+        var now = clock.UtcNow;
+        var approverRole = Enum.TryParse<UserRole>(role, true, out var parsedRole) ? parsedRole : UserRole.Waiter;
+        foreach (var order in orders)
+        {
+            var updated = await database.Orders.Where(row => row.Id == order.Id && row.Status == OrderStatus.PendingWaitress)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OrderStatus.SentToKitchen)
+                    .SetProperty(row => row.ApprovedByUserId, userId)
+                    .SetProperty(row => row.ApprovedByRole, approverRole)
+                    .SetProperty(row => row.ApprovedAt, now), cancellationToken);
+            if (updated != 1) throw new TableOperationException(409, "A table order changed during the batch operation.");
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return new TableBatchResult(orders.Length);
+    }
+
+    public async Task<TableBatchResult> CancelTableOrdersAsync(Guid tableId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        var account = await LockActiveAccountAsync(tableId, cancellationToken);
+        var orders = await database.Orders.Where(row => row.TableAccountId == account.Id
+            && (row.Status == OrderStatus.PendingWaitress || row.Status == OrderStatus.SentToKitchen))
+            .OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
+        var now = clock.UtcNow;
+        foreach (var order in orders)
+        {
+            var priorStatus = order.Status;
+            var updated = await database.Orders.Where(row => row.Id == order.Id && row.Status == priorStatus)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OrderStatus.Cancelled)
+                    .SetProperty(row => row.CancelledAt, now), cancellationToken);
+            if (updated != 1) throw new TableOperationException(409, "A table order changed during the batch operation.");
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return new TableBatchResult(orders.Length);
+    }
+
     public async Task<(TableSessionView View, Guid ItemId)> AddItemAsync(Guid sessionId, string participantToken, int expectedRevision, AddTableItem item, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
@@ -231,9 +349,37 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
                     item.Quantity, item.Observation, (long)item.Quantity * item.Product.PriceCents)).ToArray()
             }).ToListAsync(cancellationToken);
         var views = participants.Select(row => new TableParticipantView(row.Id, row.Name, row.Observation, row.Basket)).ToArray();
+        var orders = await database.Orders.AsNoTracking().Include(row => row.Items)
+            .Where(row => row.SessionId == sessionId).OrderBy(row => row.CreatedAt).ThenBy(row => row.Id)
+            .ToArrayAsync(cancellationToken);
         return new TableSessionView(session.Id, session.DiningTableId, session.TableAccountId, session.Revision,
-            views, Array.Empty<object>(), views.SelectMany(row => row.Basket).Sum(item => item.LineTotalCents));
+            views, orders.Select(order => ToTableOrderView(order)).ToArray(),
+            views.SelectMany(row => row.Basket).Sum(item => item.LineTotalCents));
     }
+
+    private async Task<TableAccount> LockActiveAccountAsync(Guid tableId, CancellationToken cancellationToken) =>
+        await database.TableAccounts
+            .FromSqlInterpolated($"SELECT * FROM [TableAccounts] WITH (UPDLOCK, HOLDLOCK) WHERE [DiningTableId] = {tableId} AND [Status] IN (N'OPEN', N'CLOSE_REQUESTED')")
+            .SingleOrDefaultAsync(cancellationToken)
+        ?? throw new TableOperationException(404, "No active table account was found.");
+
+    private static TableOrderView ToTableOrderView(Order order, string? trackingToken = null) => new(order.Id,
+        order.CustomerName, StatusName(order.Status), order.SubtotalCents, order.TotalCents, order.CreatedAt,
+        order.Items.Select(item => new TableOrderItemView(item.ParticipantId, item.ParticipantNameSnapshot,
+            item.ProductNameSnapshot, item.UnitPriceCents, item.Quantity, item.Observation, item.LineTotalCents)).ToArray(),
+        trackingToken, order.ApprovedByUserId, order.ApprovedByRole?.ToString().ToUpperInvariant(), order.ApprovedAt,
+        order.PreparingAt, order.ReadyAt, order.DeliveredAt, order.CancelledAt);
+
+    private static string StatusName(OrderStatus status) => status switch
+    {
+        OrderStatus.PendingWaitress => "PENDING_WAITRESS",
+        OrderStatus.SentToKitchen => "SENT_TO_KITCHEN",
+        OrderStatus.Preparing => "PREPARING",
+        OrderStatus.Ready => "READY",
+        OrderStatus.Delivered => "DELIVERED",
+        OrderStatus.Cancelled => "CANCELLED",
+        _ => throw new ArgumentOutOfRangeException(nameof(status))
+    };
 
     private static CreatedTable Created(DiningTable table, string token) => new(table.Id, table.Label, "/mesa/" + token);
 }

@@ -254,7 +254,7 @@ public sealed class TablesContractTests(ApiTestWebApplicationFactory factory) : 
     }
 
     [Fact]
-    public async Task Openapi_lists_phase_six_routes_and_documents_participant_and_revision_headers()
+    public async Task Openapi_lists_phase_six_and_seven_routes_and_documents_participant_headers()
     {
         using var client = factory.CreateClient();
         using var response = await client.GetAsync("/docs-json");
@@ -285,6 +285,17 @@ public sealed class TablesContractTests(ApiTestWebApplicationFactory factory) : 
         Assert.True(itemById.TryGetProperty("delete", out _));
         Assert.True(paths.TryGetProperty("/api/table-order-sessions/{sessionId}/leave", out var leave));
         Assert.True(leave.TryGetProperty("post", out _));
+        Assert.True(paths.TryGetProperty("/api/table-order-sessions/{sessionId}/orders", out var submitOrder));
+        var submitHeaders = submitOrder.GetProperty("post").GetProperty("parameters").EnumerateArray()
+            .Select(parameter => parameter.GetProperty("name").GetString()).ToArray();
+        Assert.Contains("X-Table-Participant-Token", submitHeaders);
+        Assert.True(paths.TryGetProperty("/api/table-order-sessions/{sessionId}/confirm", out _));
+        Assert.True(paths.TryGetProperty("/api/tables/{tableId}/orders", out var tableOrders));
+        Assert.True(tableOrders.TryGetProperty("get", out _));
+        Assert.True(paths.TryGetProperty("/api/tables/{tableId}/orders/send-to-kitchen", out var sendBatch));
+        Assert.True(sendBatch.TryGetProperty("post", out _));
+        Assert.True(paths.TryGetProperty("/api/tables/{tableId}/orders/cancel", out var cancelBatch));
+        Assert.True(cancelBatch.TryGetProperty("post", out _));
     }
 
     [Fact]

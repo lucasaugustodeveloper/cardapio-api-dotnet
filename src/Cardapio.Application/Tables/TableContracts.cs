@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Cardapio.Application.Tables;
 
 public sealed record TableListItem(Guid Id, string Label, bool Active, DateTimeOffset CreatedAt, DateTimeOffset? UpdatedAt, DateTimeOffset? LastClosedAt);
@@ -9,8 +11,21 @@ public sealed record TableFilters(bool? Active, DateTimeOffset? From, DateTimeOf
 public sealed record TableBasketItem(Guid Id, Guid ProductId, string ProductName, int Quantity, string? Observation, long LineTotalCents);
 public sealed record TableParticipantView(Guid Id, string Name, string? Observation, IReadOnlyList<TableBasketItem> Basket);
 public sealed record TableSessionView(Guid Id, Guid TableId, Guid AccountId, int Revision,
-    IReadOnlyList<TableParticipantView> Participants, IReadOnlyList<object> Orders, long BasketTotalCents);
+    IReadOnlyList<TableParticipantView> Participants, IReadOnlyList<TableOrderView> Orders, long BasketTotalCents);
 public sealed record AddTableItem(Guid ProductId, int Quantity, string? Observation);
+public sealed record TableOrderItemView(Guid? ParticipantId, string? ParticipantName, string ProductName,
+    int UnitPriceCents, int Quantity, string? Observation, int LineTotalCents)
+{
+    public decimal UnitPrice => UnitPriceCents / 100m;
+}
+public sealed record TableOrderView(Guid Id, string? CustomerName, string Status, int SubtotalCents, int TotalCents,
+    DateTimeOffset CreatedAt, IReadOnlyList<TableOrderItemView> Items, string? TrackingToken = null,
+    Guid? ApprovedByUserId = null, string? ApprovedByRole = null, DateTimeOffset? ApprovedAt = null,
+    DateTimeOffset? PreparingAt = null, DateTimeOffset? ReadyAt = null, DateTimeOffset? DeliveredAt = null,
+    DateTimeOffset? CancelledAt = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Confirmed = null);
+public sealed record TableOrdersView(IReadOnlyList<TableOrderView> Orders, long TotalCents);
+public sealed record TableBatchResult(int AffectedCount);
 
 public sealed class TableOperationException(int statusCode, string message) : Exception(message)
 {
@@ -31,4 +46,8 @@ public interface ITableService
     Task<TableSessionView?> UpdateObservationAsync(Guid sessionId, string participantToken, int expectedRevision, string? observation, CancellationToken cancellationToken);
     Task<bool> DeleteItemAsync(Guid sessionId, string participantToken, int expectedRevision, Guid itemId, CancellationToken cancellationToken);
     Task<bool> LeaveAsync(Guid sessionId, string participantToken, int expectedRevision, CancellationToken cancellationToken);
+    Task<TableOrderView> SubmitOrderAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken);
+    Task<TableOrdersView> GetTableOrdersAsync(Guid tableId, CancellationToken cancellationToken);
+    Task<TableBatchResult> SendTableOrdersToKitchenAsync(Guid tableId, Guid userId, string role, CancellationToken cancellationToken);
+    Task<TableBatchResult> CancelTableOrdersAsync(Guid tableId, CancellationToken cancellationToken);
 }

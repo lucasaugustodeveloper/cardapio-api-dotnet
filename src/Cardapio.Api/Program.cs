@@ -2,12 +2,15 @@ using Cardapio.Api.Authentication;
 using Cardapio.Api.Configuration;
 using Cardapio.Api.Http;
 using Cardapio.Api.Menu;
+using Cardapio.Api.Orders;
 using Cardapio.Application.Identity;
 using Cardapio.Application.Menu;
+using Cardapio.Application.Orders;
 using Cardapio.Application.Security;
 using Cardapio.Application.Time;
 using Cardapio.Infrastructure.Persistence;
 using Cardapio.Infrastructure.Menu;
+using Cardapio.Infrastructure.Orders;
 using Cardapio.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -42,6 +45,7 @@ builder.Services.AddSingleton(runtimeSettings);
 builder.Services.AddCardapioPersistence(builder.Configuration.GetConnectionString("Default")!);
 builder.Services.AddScoped<IIdentityStore, IdentityStore>();
 builder.Services.AddScoped<IMenuService, MenuService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
 builder.Services.AddSingleton<IClock, Cardapio.Infrastructure.Time.SystemClock>();
 builder.Services.AddSingleton<PasswordHashingService>();
@@ -126,6 +130,7 @@ api.MapGet("/health", () => Results.Ok(new { Status = "ok" }))
 
 api.MapAuthAndTeamEndpoints();
 api.MapMenuEndpoints();
+api.MapOrderEndpoints();
 
 if (runtimeSettings.IsDevelopment)
 {

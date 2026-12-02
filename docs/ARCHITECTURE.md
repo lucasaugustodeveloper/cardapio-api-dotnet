@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. A FASE 3 implementa login, access JWT HS256, refresh rotativo, logout e gestão de equipe. A FASE 4 implementa categorias e produtos; fluxos de pedidos, mesas e contas continuam pendentes.
+Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. A FASE 3 implementa login, access JWT HS256, refresh rotativo, logout e gestão de equipe. A FASE 4 implementa categorias e produtos. A FASE 5 implementa pedidos avulsos, tracking, ciclo operacional e resumos; pedidos QR, mesas e contas permanecem pendentes.
 
 ## Visão geral
 

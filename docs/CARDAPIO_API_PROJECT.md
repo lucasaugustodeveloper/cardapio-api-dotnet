@@ -158,6 +158,17 @@ Nome de categoria é obrigatório e limitado a 100 caracteres. Produto exige nom
 
 O pedido avulso exige nome de 1 a 120 caracteres e 1 a 50 itens, cada quantidade de 1 a 99. Cria snapshots de preço e nome, sem vinculação a mesa. `trackingToken` é necessário para consulta pública; um ID isolado não basta. Não há chave de idempotência para criação.
 
+Contratos de pedido avulso:
+
+- `POST /orders` recebe `{customerName,items:[{productId,quantity}]}`. Responde `201` com `{id,customerName,status,subtotalCents,totalCents,createdAt,items,trackingToken}`. Cada elemento de `items` contém `{productName,unitPriceCents,unitPrice,quantity,lineTotalCents}`; `unitPrice` é reais como número JSON. O token aparece somente nesta resposta. Nome vazio/fora do limite, lista vazia/maior que 50, quantidade fora de 1–99 ou produto inexistente retornam `400`; a resposta inclui `unavailableProductIds` para produtos inexistentes, indisponíveis ou removidos. Total acima de `2.147.483.647` centavos retorna `422`.
+- `GET /orders/:id/tracking` exige `X-Order-Tracking-Token`. Responde `200` com `{status,createdAt,totalCents,items}`; as linhas repetem os snapshots financeiros e de nome. Token ausente ou inválido retorna `401`; a resposta nunca repete o token.
+- `GET /orders` responde `200` com uma lista de pedidos. `GET /orders/:id` responde o mesmo objeto para um pedido visível ao perfil e `404` quando inexistente ou fora da fila visível. Nenhum desses endpoints revela o token de tracking.
+- `PATCH /orders/:id/status` recebe `{status}` e responde `200` com o pedido atualizado. Campo ausente ou destino desconhecido retorna `400`, transição não autorizada pelo perfil retorna `403`, estado terminal/transição inválida ou corrida retorna `409`; ID inexistente retorna `404`.
+- `GET /orders/summary` responde `{from,to,totalOrders,pendingApprovalCount,waitingForPreparationCount,preparingCount,averageApprovalTimeMs,averageQueueTimeMs,averagePreparationTimeMs}`. Médias estão em milissegundos e são `null` sem amostras. `totalOrders` inclui cancelados no período; contagens de fila são globais.
+- `GET /orders/approvals/summary` responde `{from,to,totalApprovals,approvals:[{waiterId,waiterName,approvals}]}` e agrupa aprovações registradas por usuários de perfil `WAITER`.
+
+Os resumos aceitam `from` e `to` juntos, como ISO 8601 com fuso explícito; `from` é inclusivo e `to` exclusivo. Par incompleto, data inválida, ausência de fuso ou intervalo vazio/invertido retorna `400`. Sem filtros, o período é o dia corrente em `America/Sao_Paulo`.
+
 | Estado atual → destino | Perfis permitidos |
 | --- | --- |
 | `PENDING_WAITRESS` → `SENT_TO_KITCHEN` | OWNER, MANAGER, WAITER |

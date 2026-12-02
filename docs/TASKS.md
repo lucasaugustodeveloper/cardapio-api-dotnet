@@ -31,11 +31,11 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 ## 4. Pedidos
 
-- [ ] Implementar criação pública de pedido avulso com snapshots e token de tracking.
-- [ ] Implementar consulta de tracking por token e cancelamento autorizado de pedido QR.
-- [ ] Implementar listagem por perfil e transições com responsável e timestamps.
-- [ ] Implementar resumo operacional e resumo de aprovações com regras de período e fuso.
-- [ ] Testar transições inválidas, concorrência de estado, snapshots e agregações.
+- [x] Implementar criação pública de pedido avulso com snapshots e token de tracking.
+- [x] Implementar consulta de tracking por token e cancelamento autorizado de pedido QR.
+- [x] Implementar listagem por perfil e transições com responsável e timestamps.
+- [x] Implementar resumo operacional e resumo de aprovações com regras de período e fuso.
+- [x] Testar transições inválidas, concorrência de estado, snapshots e agregações.
 
 ## 5. Mesas, sessões e cestas
 

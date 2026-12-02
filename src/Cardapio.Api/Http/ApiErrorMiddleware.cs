@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Cardapio.Application.Menu;
+using Cardapio.Application.Orders;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
@@ -56,6 +57,16 @@ public sealed class ApiErrorMiddleware(RequestDelegate next, ILogger<ApiErrorMid
                 menuException.StatusCode,
                 menuException.Message,
                 ReasonPhrases.GetReasonPhrase(menuException.StatusCode));
+        }
+
+        if (exception is OrderOperationException orderException)
+        {
+            return new ApiErrorResponse(
+                orderException.StatusCode,
+                orderException.Message,
+                ReasonPhrases.GetReasonPhrase(orderException.StatusCode),
+                orderException.Code,
+                orderException.UnavailableProductIds);
         }
 
         if (exception is ValidationException)

@@ -110,41 +110,41 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 - [x] Implementar `POST /products`. **Aceite:** OWNER/MANAGER criam produto válido e convertem preço corretamente.
 - [x] Implementar `PUT /products/:id`. **Aceite:** exige ao menos um campo mutável e não atualiza removido.
 - [x] Implementar `DELETE /products/:id`. **Aceite:** marca `deletedAt`, preserva histórico.
-- [ ] Garantir que pedido rejeite produto removido ou indisponível. **Aceite:** erro inclui `unavailableProductIds` quando aplicável. Depende da implementação de pedidos da FASE 5.
+- [x] Garantir que pedido rejeite produto removido ou indisponível. **Aceite:** erro inclui `unavailableProductIds` quando aplicável. Implementado na FASE 5.
 - [x] Testar cada rota de categoria por perfil e status. **Aceite:** contratos e permissões cobertos.
 - [x] Testar filtros públicos/admin, paginação, limites financeiros e exclusão lógica. **Aceite:** casos-limite cobertos.
 
 ## Fase 5 — Pedido avulso e ciclo operacional
 
-- [ ] Validar nome de cliente do pedido avulso (1–120 caracteres). **Aceite:** limites inclusivos e inválidos retornam 400.
-- [ ] Validar itens do pedido avulso (1–50). **Aceite:** vazio ou excesso é rejeitado.
-- [ ] Validar quantidade por item (1–99). **Aceite:** zero, negativo e excesso são rejeitados.
-- [ ] Implementar cálculo do pedido a partir dos preços atuais em uma leitura consistente. **Aceite:** subtotal/total em centavos sem overflow.
-- [ ] Criar snapshots de nome e preço para cada OrderItem. **Aceite:** edição posterior do produto não altera pedido existente.
-- [ ] Implementar `POST /orders`. **Aceite:** público, cria status `PENDING_WAITRESS` e retorna token tracking uma única vez.
-- [ ] Persistir hash do tracking token. **Aceite:** banco não contém token em claro.
-- [ ] Implementar `GET /orders/:id/tracking`. **Aceite:** exige `X-Order-Tracking-Token`; ID isolado não autoriza.
-- [ ] Implementar visibilidade de `GET /orders` para WAITER. **Aceite:** retorna somente pendentes conforme contrato.
-- [ ] Implementar visibilidade de `GET /orders` para KITCHEN. **Aceite:** retorna enviados/preparando.
-- [ ] Implementar visibilidade de `GET /orders` para OWNER/MANAGER. **Aceite:** retorna todos conforme filtros definidos.
-- [ ] Implementar `GET /orders/:id` com a mesma matriz de perfis. **Aceite:** pedido fora da visão do perfil não vaza dados.
-- [ ] Implementar transição PENDING_WAITRESS → SENT_TO_KITCHEN. **Aceite:** OWNER/MANAGER/WAITER autorizados; grava aprovador/perfil/horário.
-- [ ] Implementar transição SENT_TO_KITCHEN → PREPARING. **Aceite:** OWNER/MANAGER/KITCHEN autorizados; grava início do preparo.
-- [ ] Implementar transição PREPARING → READY. **Aceite:** OWNER/MANAGER/KITCHEN autorizados; grava conclusão de preparo.
-- [ ] Implementar transição READY → DELIVERED. **Aceite:** somente WAITER autorizado.
-- [ ] Implementar cancelamento de PENDING_WAITRESS. **Aceite:** OWNER/MANAGER/WAITER ou participante dono conforme origem.
-- [ ] Implementar cancelamento de SENT_TO_KITCHEN. **Aceite:** OWNER/MANAGER/WAITER ou participante dono conforme origem.
-- [ ] Rejeitar transição de estados terminais. **Aceite:** DELIVERED/CANCELLED não podem mudar.
-- [ ] Fazer atualização condicional pelo estado atual. **Aceite:** atualização concorrente perdedora recebe 409 e não duplica timestamps.
-- [ ] Implementar `PATCH /orders/:id/status`. **Aceite:** valida destino e autorização em uma operação coerente.
-- [ ] Implementar `GET /orders/summary` com período padrão do dia em `America/Sao_Paulo`. **Aceite:** período e fila seguem definições do contrato.
-- [ ] Implementar parsing do par `from`/`to`. **Aceite:** ambos são exigidos juntos, ISO 8601 com fuso; `from` inclusivo, `to` exclusivo.
-- [ ] Calcular `totalOrders` incluindo cancelados criados no período. **Aceite:** métrica confere com dados controlados.
-- [ ] Calcular filas globais não filtradas pelo período. **Aceite:** contadores pendente/aprovação, aguardando cozinha e preparando ignoram filtro temporal.
-- [ ] Calcular tempos médios de aprovação, fila e preparo em milissegundos. **Aceite:** média sem amostras é null.
-- [ ] Implementar `GET /orders/approvals/summary`. **Aceite:** OWNER/MANAGER veem contagem por garçom e filtros opcionais válidos.
-- [ ] Testar todas as transições e permissões. **Aceite:** matriz de estados/perfis coberta.
-- [ ] Testar métricas de período, fuso, exclusividade do limite superior e valores nulos. **Aceite:** agregações conferidas contra dataset determinístico.
+- [x] Validar nome de cliente do pedido avulso (1–120 caracteres). **Aceite:** limites inclusivos e inválidos retornam 400.
+- [x] Validar itens do pedido avulso (1–50). **Aceite:** vazio ou excesso é rejeitado.
+- [x] Validar quantidade por item (1–99). **Aceite:** zero, negativo e excesso são rejeitados.
+- [x] Implementar cálculo do pedido a partir dos preços atuais em uma leitura consistente. **Aceite:** subtotal/total em centavos sem overflow.
+- [x] Criar snapshots de nome e preço para cada OrderItem. **Aceite:** edição posterior do produto não altera pedido existente.
+- [x] Implementar `POST /orders`. **Aceite:** público, cria status `PENDING_WAITRESS` e retorna token tracking uma única vez.
+- [x] Persistir hash do tracking token. **Aceite:** banco não contém token em claro.
+- [x] Implementar `GET /orders/:id/tracking`. **Aceite:** exige `X-Order-Tracking-Token`; ID isolado não autoriza.
+- [x] Implementar visibilidade de `GET /orders` para WAITER. **Aceite:** retorna somente pendentes conforme contrato.
+- [x] Implementar visibilidade de `GET /orders` para KITCHEN. **Aceite:** retorna enviados/preparando.
+- [x] Implementar visibilidade de `GET /orders` para OWNER/MANAGER. **Aceite:** retorna todos conforme filtros definidos.
+- [x] Implementar `GET /orders/:id` com a mesma matriz de perfis. **Aceite:** pedido fora da visão do perfil não vaza dados.
+- [x] Implementar transição PENDING_WAITRESS → SENT_TO_KITCHEN. **Aceite:** OWNER/MANAGER/WAITER autorizados; grava aprovador/perfil/horário.
+- [x] Implementar transição SENT_TO_KITCHEN → PREPARING. **Aceite:** OWNER/MANAGER/KITCHEN autorizados; grava início do preparo.
+- [x] Implementar transição PREPARING → READY. **Aceite:** OWNER/MANAGER/KITCHEN autorizados; grava conclusão de preparo.
+- [x] Implementar transição READY → DELIVERED. **Aceite:** somente WAITER autorizado.
+- [x] Implementar cancelamento de PENDING_WAITRESS. **Aceite:** OWNER/MANAGER/WAITER ou participante dono conforme origem.
+- [x] Implementar cancelamento de SENT_TO_KITCHEN. **Aceite:** OWNER/MANAGER/WAITER ou participante dono conforme origem.
+- [x] Rejeitar transição de estados terminais. **Aceite:** DELIVERED/CANCELLED não podem mudar.
+- [x] Fazer atualização condicional pelo estado atual. **Aceite:** atualização concorrente perdedora recebe 409 e não duplica timestamps.
+- [x] Implementar `PATCH /orders/:id/status`. **Aceite:** valida destino e autorização em uma operação coerente.
+- [x] Implementar `GET /orders/summary` com período padrão do dia em `America/Sao_Paulo`. **Aceite:** período e fila seguem definições do contrato.
+- [x] Implementar parsing do par `from`/`to`. **Aceite:** ambos são exigidos juntos, ISO 8601 com fuso; `from` inclusivo, `to` exclusivo.
+- [x] Calcular `totalOrders` incluindo cancelados criados no período. **Aceite:** métrica confere com dados controlados.
+- [x] Calcular filas globais não filtradas pelo período. **Aceite:** contadores pendente/aprovação, aguardando cozinha e preparando ignoram filtro temporal.
+- [x] Calcular tempos médios de aprovação, fila e preparo em milissegundos. **Aceite:** média sem amostras é null.
+- [x] Implementar `GET /orders/approvals/summary`. **Aceite:** OWNER/MANAGER veem contagem por garçom e filtros opcionais válidos.
+- [x] Testar todas as transições e permissões. **Aceite:** matriz de estados/perfis coberta.
+- [x] Testar métricas de período, fuso, exclusividade do limite superior e valores nulos. **Aceite:** agregações conferidas contra dataset determinístico.
 
 ## Fase 6 — Mesas, tokens QR e sessão
 

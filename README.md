@@ -43,7 +43,7 @@ Com a API em execução, `GET http://localhost:5062/api` retorna `{"name":"Card�
 
 `ConnectionStrings:Default` e `JWT_SECRET` são obrigatórios; a senha SQL e o segredo JWT ficam no armazenamento local do .NET User Secrets. `JWT_SECRET` precisa ter ao menos 32 bytes UTF-8. `PORT` é opcional e aceita 1–65535 (padrão 3035); em desenvolvimento, o perfil HTTP continua usando a porta 5062. Em desenvolvimento, `CORS_ORIGINS` omisso usa `http://localhost:5173`; em produção, a lista explícita é obrigatória.
 
-Para provisionar o OWNER local, configure `DevelopmentOwner:Email` e `DevelopmentOwner:Password` no User Secrets. A senha deve ter de 12 a 128 caracteres. O provisionamento é repetível, não altera um OWNER já existente e só roda em `Development`; não há rota pública para criar OWNER. Login, refresh rotativo, logout e gestão de equipe estão disponíveis em `/api/auth/*` e `/api/team-members`.
+Para provisionar o OWNER local, configure `DevelopmentOwner:Email` e `DevelopmentOwner:Password` no User Secrets. A senha deve ter de 12 a 128 caracteres. O provisionamento é repetível, não altera um OWNER já existente e só roda em `Development`; não há rota pública para criar OWNER. Login, refresh rotativo, logout e gestão de equipe estão disponíveis em `/api/auth/*` e `/api/team-members`. Pedidos avulsos podem ser criados em `/api/orders`, acompanhados com `X-Order-Tracking-Token` e operados por perfil; os resumos gerenciais usam `/api/orders/summary` e `/api/orders/approvals/summary`.
 
 ```bash
 dotnet build Cardapio.sln -m:1 --no-incremental
@@ -60,4 +60,4 @@ Os projetos de teste estão em `tests/Cardapio.UnitTests` e `tests/Cardapio.Inte
 - `src/Cardapio.Infrastructure`: adaptadores de persistência e serviços técnicos.
 - `tests/`: testes unitários e de integração HTTP.
 
-As rotas de cardápio, pedidos, mesas e contas continuam pendentes no [`ROADMAP.md`](ROADMAP.md).
+As rotas de cardápio e pedidos avulsos estão implementadas. Pedidos QR, mesas, sessões, cestas e contas continuam pendentes conforme o [`ROADMAP.md`](ROADMAP.md).

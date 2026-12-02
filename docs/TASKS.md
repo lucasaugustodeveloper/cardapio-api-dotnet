@@ -1,0 +1,65 @@
+# Plano de trabalho
+
+O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). As caixas ficam desmarcadas até implementação e verificação. O scaffold atual ainda não entrega estes recursos.
+
+## 1. Fundação
+
+- [ ] Remover o endpoint de exemplo `/weatherforecast` e definir endpoint raiz/health conforme decisão do contrato.
+- [ ] Organizar solução em API, aplicação, domínio e infraestrutura.
+- [ ] Validar configuração obrigatória (`ConnectionStrings__Default`, `JWT_SECRET`) e parâmetros (`PORT`, CORS, ambiente e SameSite).
+- [ ] Configurar SQL Server, persistência, migrations e ciclo de vida de conexão.
+- [ ] Configurar validação de entrada, formato de erro, CORS, rate limiting e OpenAPI.
+- [ ] Criar ambiente local reproduzível com SQL Server e instruções atualizadas.
+- [ ] Configurar banco SQL Server exclusivo para testes de integração, separado do banco principal. **Aceite:** migrations, limpeza e fixtures dos testes apontam somente para o banco de teste.
+
+## 2. Modelo e autenticação
+
+- [ ] Modelar entidades, UUIDs, índices, constraints e relações especificados.
+- [ ] Implementar hashing e verificação de senha e provisionamento local de OWNER.
+- [ ] Implementar login e access JWT HS256 de 15 minutos.
+- [ ] Implementar refresh rotativo, família, janela de 7 dias, limite absoluto de 30 dias e revogação.
+- [ ] Implementar logout, cookie HttpOnly e validação de Origin.
+- [ ] Implementar cadastro/listagem de equipe e policies para OWNER, MANAGER, WAITER e KITCHEN.
+- [ ] Testar autenticação, rotação, revogação, cookies e permissões.
+
+## 3. Cardápio
+
+- [ ] Implementar CRUD de categorias com conflito quando houver produtos vinculados.
+- [ ] Implementar produtos, preços em centavos, disponibilidade e remoção lógica.
+- [ ] Implementar filtros públicos/administrativos, busca e paginação.
+- [ ] Testar limites financeiros, visibilidade e comportamento de produto removido/indisponível.
+
+## 4. Pedidos
+
+- [ ] Implementar criação pública de pedido avulso com snapshots e token de tracking.
+- [ ] Implementar consulta de tracking por token e cancelamento autorizado de pedido QR.
+- [ ] Implementar listagem por perfil e transições com responsável e timestamps.
+- [ ] Implementar resumo operacional e resumo de aprovações com regras de período e fuso.
+- [ ] Testar transições inválidas, concorrência de estado, snapshots e agregações.
+
+## 5. Mesas, sessões e cestas
+
+- [ ] Implementar CRUD lógico de mesas, emissão/rotação/revogação de token e resolução QR.
+- [ ] Implementar conta/sessão ativa por mesa e entrada de múltiplos participantes.
+- [ ] Implementar token próprio do participante e isolamento de suas operações.
+- [ ] Implementar cesta, observações, limites e incremento de `revision`.
+- [ ] Implementar envio individual da cesta, limpeza atômica e alias legado `/confirm`.
+- [ ] Implementar saída do participante e cancelamento antes de PREPARING.
+- [ ] Testar concorrência de revisão, isolamento e atomicidade do envio.
+
+## 6. Contas e operações em lote
+
+- [ ] Implementar listagem de pedidos da conta e envio/cancelamento em lote transacional.
+- [ ] Implementar consulta pública e de garçom com totais por participante.
+- [ ] Implementar solicitação de fechamento bloqueando novos envios.
+- [ ] Implementar fechamento por WAITER, total congelado e liberação para visita seguinte.
+- [ ] Testar totais, visibilidade dos pedidos, homônimos, fechamento concorrente e atomicidade.
+
+## 7. Entrega
+
+- [ ] Comparar rotas e schemas gerados com a especificação e OpenAPI da referência.
+- [ ] Completar testes unitários, integração HTTP e concorrência.
+- [ ] Criar seed repetível com dados demonstrativos, restrito a desenvolvimento.
+- [ ] Atualizar README e exemplos HTTP para refletir capacidades realmente implementadas.
+- [ ] Documentar deploy, aplicação de migrations e variáveis de produção.
+- [ ] Executar build, testes e revisão de dependências antes da primeira versão funcional.

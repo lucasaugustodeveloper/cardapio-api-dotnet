@@ -140,6 +140,10 @@ Access token HS256 dura 15 minutos e identifica o usuário pelo UUID e perfil at
 
 Busca por nome é parcial e ignora caixa. Paginação começa em 1, limite padrão e máximo 20. OWNER/MANAGER podem consultar indisponíveis e usar `deleted=true/false`; omitir `deleted` mostra ambos. Outros perfis veem apenas produtos disponíveis e não removidos. Um pedido não pode ser enviado com produto indisponível/removido.
 
+As respostas de categoria têm o formato `{id,name,products}`. Cada produto contém `{id,name,description?,price,available,deletedAt?,category:{id,name}}`; valores nulos opcionais (`description` e `deletedAt`) podem ser omitidos. `price` é número JSON em reais com no máximo duas casas. A listagem de produtos é `{items,meta:{page,limit,totalItems,hasNextPage}}`, e cada item usa o mesmo formato de produto. Criar categoria/produto retorna 201; atualizar retorna 200; excluir produto logicamente e excluir categoria sem vínculos retornam 204. Produto ou categoria inexistente retorna 404; categoria com produto vinculado retorna 409.
+
+Nome de categoria é obrigatório e limitado a 100 caracteres. Produto exige nome de 1–120 caracteres, `categoryId` existente e preço maior que zero, com até duas casas e no máximo `21.474.836,47`; campos opcionais são `description` (até 500 caracteres) e `available` (padrão `true`). `PUT /products/:id` aceita `name`, `description` (inclusive `null` para limpar), `price`, `available` e `categoryId`, exige ao menos um campo e não atualiza produto removido. Entrada inválida retorna 400 e preço acima do máximo retorna 422.
+
 ### Pedido avulso e operação
 
 | Método e rota | Acesso | Entrada / resultado |

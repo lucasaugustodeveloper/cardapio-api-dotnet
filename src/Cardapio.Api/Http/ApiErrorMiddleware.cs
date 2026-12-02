@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using Cardapio.Application.Menu;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
@@ -47,6 +48,14 @@ public sealed class ApiErrorMiddleware(RequestDelegate next, ILogger<ApiErrorMid
                 apiException.Message,
                 ReasonPhrases.GetReasonPhrase(apiException.StatusCode),
                 apiException.Code);
+        }
+
+        if (exception is MenuOperationException menuException)
+        {
+            return new ApiErrorResponse(
+                menuException.StatusCode,
+                menuException.Message,
+                ReasonPhrases.GetReasonPhrase(menuException.StatusCode));
         }
 
         if (exception is ValidationException)

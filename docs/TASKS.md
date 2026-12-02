@@ -24,10 +24,10 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 ## 3. Cardápio
 
-- [ ] Implementar CRUD de categorias com conflito quando houver produtos vinculados.
-- [ ] Implementar produtos, preços em centavos, disponibilidade e remoção lógica.
-- [ ] Implementar filtros públicos/administrativos, busca e paginação.
-- [ ] Testar limites financeiros, visibilidade e comportamento de produto removido/indisponível.
+- [x] Implementar CRUD de categorias com conflito quando houver produtos vinculados.
+- [x] Implementar produtos, preços em centavos, disponibilidade e remoção lógica.
+- [x] Implementar filtros públicos/administrativos, busca e paginação.
+- [x] Testar limites financeiros, visibilidade e comportamento de produto removido/indisponível.
 
 ## 4. Pedidos
 

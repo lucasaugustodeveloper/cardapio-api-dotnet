@@ -75,23 +75,23 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 3 — Autenticação e equipe
 
-- [ ] Implementar serviço de hash/verificação de senha com algoritmo apropriado. **Aceite:** hash é salgado e nunca reversível.
-- [ ] Implementar provisionamento local repetível do OWNER. **Aceite:** não há endpoint público de criação de OWNER e seed não é habilitado em produção.
-- [ ] Validar credenciais de login. **Aceite:** senha entre 12 e 128 caracteres para provisionamento/cadastro conforme contrato.
-- [ ] Implementar `POST /auth/login`. **Aceite:** retorna access token, `tokenType`, `expiresIn`, role e cookie refresh.
-- [ ] Configurar JWT HS256 com expiração de 15 minutos. **Aceite:** claims e expiração são verificadas por middleware.
-- [ ] Implementar geração de refresh token e família. **Aceite:** janela deslizante de 7 dias e limite absoluto de 30 dias.
-- [ ] Configurar cookie refresh HttpOnly em `/auth`. **Aceite:** opções de Secure e SameSite obedecem ambiente/configuração.
-- [ ] Implementar `POST /auth/refresh`. **Aceite:** consome cookie, valida Origin, rotaciona refresh e retorna novo access token/role.
-- [ ] Detectar reutilização de refresh token. **Aceite:** revoga família conforme regra de segurança documentada.
-- [ ] Implementar `POST /auth/logout`. **Aceite:** revoga token/família presente, limpa cookie e retorna 204.
-- [ ] Implementar resolução de usuário autenticado a partir do JWT. **Aceite:** usuário inexistente/desativado não recebe acesso.
-- [ ] Implementar policies para OWNER, MANAGER, WAITER e KITCHEN. **Aceite:** cada policy tem teste de permitir e negar.
-- [ ] Implementar `GET /team-members`. **Aceite:** OWNER/MANAGER recebem somente MANAGER/WAITER/KITCHEN sem hashes.
-- [ ] Implementar `POST /team-members`. **Aceite:** OWNER/MANAGER criam não-OWNER com senha válida.
-- [ ] Tratar email duplicado no cadastro de equipe. **Aceite:** retorna 409 com `EMAIL_ALREADY_IN_USE`.
-- [ ] Testar login válido/inválido, expiração, rotação, reutilização, logout, cookie e Origin. **Aceite:** cenários cobertos por testes automatizados.
-- [ ] Testar matriz de acesso das rotas de equipe por perfil. **Aceite:** OWNER/MANAGER permitido; perfis restantes negados.
+- [x] Implementar serviço de hash/verificação de senha com algoritmo apropriado. **Aceite:** hash é salgado e nunca reversível.
+- [x] Implementar provisionamento local repetível do OWNER. **Aceite:** não há endpoint público de criação de OWNER e seed não é habilitado em produção.
+- [x] Validar credenciais de login. **Aceite:** senha entre 12 e 128 caracteres para provisionamento/cadastro conforme contrato.
+- [x] Implementar `POST /auth/login`. **Aceite:** retorna access token, `tokenType`, `expiresIn`, role e cookie refresh.
+- [x] Configurar JWT HS256 com expiração de 15 minutos. **Aceite:** claims e expiração são verificadas por middleware.
+- [x] Implementar geração de refresh token e família. **Aceite:** janela deslizante de 7 dias e limite absoluto de 30 dias.
+- [x] Configurar cookie refresh HttpOnly em `/api/auth`. **Aceite:** opções de Secure e SameSite obedecem ambiente/configuração.
+- [x] Implementar `POST /auth/refresh`. **Aceite:** consome cookie, valida Origin, rotaciona refresh e retorna novo access token/role.
+- [x] Detectar reutilização de refresh token. **Aceite:** revoga família conforme regra de segurança documentada.
+- [x] Implementar `POST /auth/logout`. **Aceite:** revoga token/família presente, limpa cookie e retorna 204.
+- [x] Implementar resolução de usuário autenticado a partir do JWT. **Aceite:** usuário inexistente/desativado não recebe acesso.
+- [x] Implementar policies para OWNER, MANAGER, WAITER e KITCHEN. **Aceite:** cada policy tem teste de permitir e negar.
+- [x] Implementar `GET /team-members`. **Aceite:** OWNER/MANAGER recebem somente MANAGER/WAITER/KITCHEN sem hashes.
+- [x] Implementar `POST /team-members`. **Aceite:** OWNER/MANAGER criam não-OWNER com senha válida.
+- [x] Tratar email duplicado no cadastro de equipe. **Aceite:** retorna 409 com `EMAIL_ALREADY_IN_USE`.
+- [x] Testar login válido/inválido, expiração, rotação, reutilização, logout, cookie e Origin. **Aceite:** cenários cobertos por testes automatizados.
+- [x] Testar matriz de acesso das rotas de equipe por perfil. **Aceite:** OWNER/MANAGER permitido; perfis restantes negados.
 
 ## Fase 4 — Categorias e produtos
 

@@ -89,9 +89,9 @@ public sealed class ApiBoundaryIntegrationTests : IClassFixture<ApiTestWebApplic
     }
 
     [Theory]
-    [InlineData("/api/auth/refresh")]
-    [InlineData("/api/auth/logout")]
-    public async Task Refresh_and_logout_allow_an_exact_approved_origin_to_reach_the_route(string path)
+    [InlineData("/api/auth/refresh", HttpStatusCode.Unauthorized)]
+    [InlineData("/api/auth/logout", HttpStatusCode.NoContent)]
+    public async Task Refresh_and_logout_allow_an_exact_approved_origin_to_reach_the_route(string path, HttpStatusCode expectedStatus)
     {
         using var client = _factory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, path);
@@ -99,7 +99,7 @@ public sealed class ApiBoundaryIntegrationTests : IClassFixture<ApiTestWebApplic
 
         using var response = await client.SendAsync(request);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(expectedStatus, response.StatusCode);
         Assert.Equal(AllowedOrigin, response.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
 

@@ -20,6 +20,30 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
         }
     }
 
+    public string? DevelopmentOwnerEmail { get; set; }
+    public string? DevelopmentOwnerPassword { get; set; }
+    private string? _authCookieSameSite;
+    public string? AuthCookieSameSite
+    {
+        get => _authCookieSameSite;
+        set
+        {
+            _authCookieSameSite = value;
+            SetEnvironment("AUTH_COOKIE_SAME_SITE", value);
+        }
+    }
+
+    private string? _httpsPort;
+    public string? HttpsPort
+    {
+        get => _httpsPort;
+        set
+        {
+            _httpsPort = value;
+            SetEnvironment("ASPNETCORE_HTTPS_PORT", value);
+        }
+    }
+
     public ApiTestWebApplicationFactory()
     {
         SetEnvironment("ASPNETCORE_ENVIRONMENT", EnvironmentName);
@@ -38,6 +62,16 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(EnvironmentName);
+        builder.ConfigureAppConfiguration((_, configuration) =>
+        {
+            if (DevelopmentOwnerEmail is not null || DevelopmentOwnerPassword is not null)
+            {
+                var overrides = new Dictionary<string, string?>();
+                AddOverride(overrides, "DevelopmentOwner:Email", DevelopmentOwnerEmail);
+                AddOverride(overrides, "DevelopmentOwner:Password", DevelopmentOwnerPassword);
+                configuration.AddInMemoryCollection(overrides);
+            }
+        });
     }
 
     protected override void Dispose(bool disposing)
@@ -68,6 +102,14 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
             .Build();
 
         return configuration.GetConnectionString("Test");
+    }
+
+    private static void AddOverride(IDictionary<string, string?> values, string key, string? value)
+    {
+        if (value is not null)
+        {
+            values.Add(key, value);
+        }
     }
 }
 

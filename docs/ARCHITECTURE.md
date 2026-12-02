@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. Os endpoints funcionais continuam pendentes.
+Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. A FASE 3 implementa login, access JWT HS256, refresh rotativo, logout e gestão de equipe. Os demais endpoints funcionais continuam pendentes.
 
 ## Visão geral
 
@@ -48,6 +48,7 @@ Constraints e transações protegem unicidade de email e hashes, uma conta/sess�
 
 - JWT HS256 de acesso com duração de 15 minutos.
 - Refresh em cookie HttpOnly, rotação, janela de 7 dias e limite absoluto de 30 dias.
+- Hash de senha PBKDF2-HMAC-SHA256 com salt aleatório; o OWNER local é provisionado somente em Development quando `DevelopmentOwner:Email` e `DevelopmentOwner:Password` estão configurados.
 - `Origin` validado em refresh/logout; CORS por allowlist exata e com credenciais.
 - Cookie `Secure` em produção; `SameSite` configurável, com `none` apenas em produção sob HTTPS.
 - Senhas armazenadas com hash apropriado; nunca expor hash de senha ou token persistido.

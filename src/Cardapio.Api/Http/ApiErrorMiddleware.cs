@@ -54,6 +54,11 @@ public sealed class ApiErrorMiddleware(RequestDelegate next, ILogger<ApiErrorMid
             return new ApiErrorResponse(400, "Invalid input.", "Bad Request");
         }
 
+        if (exception is BadHttpRequestException)
+        {
+            return new ApiErrorResponse(400, "Invalid input.", "Bad Request");
+        }
+
         if (exception is UnauthorizedAccessException)
         {
             return new ApiErrorResponse(401, "Authentication required.", "Unauthorized");

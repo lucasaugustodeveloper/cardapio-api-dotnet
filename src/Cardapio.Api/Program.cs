@@ -1,16 +1,18 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
+using Cardapio.Api.Authentication;
 using Cardapio.Api.Configuration;
 using Cardapio.Api.Http;
+using Cardapio.Application.Identity;
 using Cardapio.Application.Security;
 using Cardapio.Application.Time;
 using Cardapio.Infrastructure.Persistence;
 using Cardapio.Infrastructure.Security;
-using Cardapio.Infrastructure.Time;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.OpenApi;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 var runtimeSettings = ApiRuntimeSettings.Load(builder.Configuration, builder.Environment.EnvironmentName);
@@ -35,8 +37,25 @@ builder.Services.AddSwaggerGen(options =>
     }));
 builder.Services.AddSingleton(runtimeSettings);
 builder.Services.AddCardapioPersistence(builder.Configuration.GetConnectionString("Default")!);
+builder.Services.AddScoped<IIdentityStore, IdentityStore>();
 builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
-builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddSingleton<IClock, Cardapio.Infrastructure.Time.SystemClock>();
+builder.Services.AddSingleton<PasswordHashingService>();
+builder.Services.AddSingleton<IPasswordHashingService>(serviceProvider => serviceProvider.GetRequiredService<PasswordHashingService>());
+builder.Services.AddSingleton<IAccessTokenService>(serviceProvider => new AccessTokenService(
+    builder.Configuration["JWT_SECRET"]!, serviceProvider.GetRequiredService<IClock>()));
+builder.Services.AddScoped<AuthenticationAndTeamService>();
+builder.Services.AddScoped<DevelopmentOwnerProvisioner>();
+builder.Services.AddAuthentication("Bearer")
+    .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("Bearer", _ => { });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("TeamManagers", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER"));
+    options.AddPolicy("OwnerOnly", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER"));
+    options.AddPolicy("Managers", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER"));
+    options.AddPolicy("Waiters", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER", "WAITER"));
+    options.AddPolicy("Kitchen", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER", "KITCHEN"));
+});
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -81,6 +100,8 @@ app.UseMiddleware<ApiErrorMiddleware>();
 app.UseRateLimiter();
 app.UseMiddleware<RequireAllowedOriginMiddleware>();
 app.UseCors("ApiCors");
+app.UseAuthentication();
+app.UseAuthorization();
 
 var api = app.MapGroup("/api");
 
@@ -99,6 +120,27 @@ api.MapGet("/health", () => Results.Ok(new { Status = "ok" }))
     .WithTags("Foundation")
     .WithApiErrorResponses();
 
+api.MapAuthAndTeamEndpoints();
+
+if (runtimeSettings.IsDevelopment)
+{
+    await ProvisionDevelopmentOwnerAsync(app.Services, builder.Configuration);
+}
+
 app.Run();
+
+static async Task ProvisionDevelopmentOwnerAsync(IServiceProvider services, IConfiguration configuration)
+{
+    var email = configuration["DevelopmentOwner:Email"];
+    var password = configuration["DevelopmentOwner:Password"];
+    if (email is null && password is null)
+    {
+        return;
+    }
+
+    using var scope = services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<DevelopmentOwnerProvisioner>()
+        .EnsureAsync(email, password, CancellationToken.None);
+}
 
 public partial class Program { }

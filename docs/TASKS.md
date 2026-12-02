@@ -15,12 +15,12 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 ## 2. Modelo e autenticação
 
 - [ ] Modelar entidades, UUIDs, índices, constraints e relações especificados.
-- [ ] Implementar hashing e verificação de senha e provisionamento local de OWNER.
-- [ ] Implementar login e access JWT HS256 de 15 minutos.
-- [ ] Implementar refresh rotativo, família, janela de 7 dias, limite absoluto de 30 dias e revogação.
-- [ ] Implementar logout, cookie HttpOnly e validação de Origin.
-- [ ] Implementar cadastro/listagem de equipe e policies para OWNER, MANAGER, WAITER e KITCHEN.
-- [ ] Testar autenticação, rotação, revogação, cookies e permissões.
+- [x] Implementar hashing e verificação de senha e provisionamento local de OWNER.
+- [x] Implementar login e access JWT HS256 de 15 minutos.
+- [x] Implementar refresh rotativo, família, janela de 7 dias, limite absoluto de 30 dias e revogação.
+- [x] Implementar logout, cookie HttpOnly e validação de Origin.
+- [x] Implementar cadastro/listagem de equipe e policies para OWNER, MANAGER, WAITER e KITCHEN.
+- [x] Testar autenticação, rotação, revogação, cookies e permissões.
 
 ## 3. Cardápio
 

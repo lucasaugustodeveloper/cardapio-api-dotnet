@@ -36,6 +36,7 @@ Para desenvolvimento local da implementação de referência, configure PostgreS
 | `NODE_ENV` | Ativa cookie `Secure` em produção | `development` local; `production` no servidor |
 | `CORS_ORIGINS` | Lista de origens HTTP(S) separadas por vírgula | `http://localhost:5173` em desenvolvimento; obrigatória em produção |
 | `AUTH_COOKIE_SAME_SITE` | Política do cookie de refresh | `strict`; `none` somente em produção com HTTPS |
+| `DevelopmentOwner:Email` / `DevelopmentOwner:Password` | Provisionamento repetível do OWNER local da réplica .NET | Ambas opcionais, obrigatórias em par, somente em Development; senha de 12 a 128 caracteres |
 
 Cada entrada em `CORS_ORIGINS` deve ser uma origem exata, sem caminho ou barra final. CORS aceita credenciais e os headers `Authorization`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. `POST /auth/refresh` e `POST /auth/logout` exigem um header `Origin` presente na lista permitida. Em produção, o cookie de refresh é `Secure`; para frontend e API em sites distintos, `SameSite=none` pode ser necessário. Em domínios sob o mesmo site, `strict` é a configuração preferida pelo projeto.
 
@@ -117,13 +118,13 @@ O prefixo `/api` é aplicado em runtime; portanto as rotas acima são publicadas
 
 | Método e rota | Acesso | Entrada / resultado |
 | --- | --- | --- |
-| `POST /auth/login` | Público | `{email,password}` → `{accessToken,tokenType:"Bearer",expiresIn,role}` e cookie `refresh_token` |
-| `POST /auth/refresh` | Cookie + Origin permitido | Rotaciona refresh, retorna novo access token e role |
-| `POST /auth/logout` | Origin permitido | Revoga refresh quando presente, limpa cookie; 204 |
-| `GET /team-members` | OWNER, MANAGER | Lista `MANAGER`, `WAITER`, `KITCHEN`; sem hashes de senha |
-| `POST /team-members` | OWNER, MANAGER | `{name,email,password,role}`; role não pode ser OWNER; email duplicado → 409 `EMAIL_ALREADY_IN_USE` |
+| `POST /auth/login` | Público | `{email,password}` → `{accessToken,tokenType:"Bearer",expiresIn,role}` e cookie `refresh_token`; email válido e senha com 12–128 caracteres |
+| `POST /auth/refresh` | Cookie + Origin permitido | Cookie `refresh_token` rotativo; retorna o mesmo formato do login; token expirado, revogado ou reutilizado → 401 |
+| `POST /auth/logout` | Origin permitido | Revoga a família do refresh quando presente, limpa cookie; 204 mesmo sem cookie válido |
+| `GET /team-members` | OWNER, MANAGER | Lista objetos `{id,name,email,role,isActive}` para MANAGER/WAITER/KITCHEN; sem OWNER nem hashes de senha |
+| `POST /team-members` | OWNER, MANAGER | `{name,email,password,role}`; nome de 1–120 caracteres, email válido, senha de 12–128; role só MANAGER/WAITER/KITCHEN; 201 `{id,name,email,role,isActive}`; email duplicado → 409 `EMAIL_ALREADY_IN_USE` |
 
-Access token dura 15 minutos. Refresh tem janela de 7 dias e limite absoluto de 30 dias. O cookie é HttpOnly, caminho `/auth`, `SameSite` configurável. Login exige senha de 12 a 128 caracteres; cadastro de equipe também. O usuário OWNER inicial é criado pelo seed ou por provisionamento externo, não por endpoint público.
+Access token HS256 dura 15 minutos e identifica o usuário pelo UUID e perfil atual. Refresh tem janela deslizante de 7 dias e limite absoluto de 30 dias; reutilizar um refresh já consumido revoga sua família inteira. O cookie é HttpOnly, caminho `/api/auth` (para ser enviado às rotas publicadas com prefixo obrigatório `/api`), `Secure` em produção e `SameSite` configurável. Entradas inválidas retornam 400; credenciais inválidas, 401; perfil sem acesso, 403; email duplicado, 409 `EMAIL_ALREADY_IN_USE`. O usuário OWNER inicial é criado pelo seed ou por provisionamento externo, não por endpoint público. Na réplica .NET, configurar `DevelopmentOwner:Email` e `DevelopmentOwner:Password` provisiona esse usuário de forma repetível somente em Development.
 
 ### Cardápio
 

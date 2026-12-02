@@ -6,9 +6,9 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 - [x] Remover o endpoint de exemplo `/weatherforecast` e definir endpoint raiz/health conforme decisão do contrato.
 - [x] Organizar solução em API, aplicação, domínio e infraestrutura.
-- [ ] Validar configuração obrigatória (`ConnectionStrings__Default`, `JWT_SECRET`) e parâmetros (`PORT`, CORS, ambiente e SameSite).
+- [x] Validar configuração obrigatória (`ConnectionStrings__Default`, `JWT_SECRET`) e parâmetros (`PORT`, CORS, ambiente e SameSite).
 - [ ] Configurar SQL Server, persistência, migrations e ciclo de vida de conexão.
-- [ ] Configurar validação de entrada, formato de erro, CORS, rate limiting e OpenAPI.
+- [ ] Configurar validação de entrada e fronteira HTTP (formatos de erro, CORS, rate limiting e OpenAPI com Swagger UI em `/docs` e JSON em `/docs-json` implementados; validação de entrada funcional permanece pendente).
 - [x] Criar ambiente local reproduzível com SQL Server e instruções atualizadas.
 - [ ] Configurar banco SQL Server exclusivo para testes de integração, separado do banco principal. **Aceite:** migrations, limpeza e fixtures dos testes apontam somente para o banco de teste.
 

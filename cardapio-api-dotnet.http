@@ -14,3 +14,18 @@ GET {{cardapio_api_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
+
+GET {{cardapio_api_HostAddress}}/docs-json
+Accept: application/json
+
+###
+
+GET {{cardapio_api_HostAddress}}/docs
+Accept: text/html
+
+###
+
+GET {{cardapio_api_HostAddress}}/swagger/v1/swagger.json
+Accept: application/json
+
+###

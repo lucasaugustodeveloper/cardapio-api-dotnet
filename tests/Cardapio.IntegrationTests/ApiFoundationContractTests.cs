@@ -6,13 +6,14 @@ using Xunit;
 
 namespace Cardapio.IntegrationTests;
 
-public sealed class ApiFoundationContractTests : IClassFixture<WebApplicationFactory<Program>>
+[Collection("API boundary")]
+public sealed class ApiFoundationContractTests : IClassFixture<ApiTestWebApplicationFactory>
 {
     private readonly HttpClient _client;
 
-    public ApiFoundationContractTests(WebApplicationFactory<Program> factory)
+    public ApiFoundationContractTests(ApiTestWebApplicationFactory factory)
     {
-        _client = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Development")).CreateClient();
+        _client = factory.CreateClient();
     }
 
     [Fact]

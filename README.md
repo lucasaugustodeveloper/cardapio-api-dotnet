@@ -23,10 +23,14 @@ O arquivo `.env` é local e ignorado pelo Git. O SQL Server fica disponível em 
 
 ```bash
 dotnet restore Cardapio.sln
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Database=Cardapio;User ID=sa;Password=YOUR_LOCAL_SA_PASSWORD;TrustServerCertificate=True" --project src/Cardapio.Api/Cardapio.Api.csproj
+dotnet user-secrets set "JWT_SECRET" "$(openssl rand -base64 32)" --project src/Cardapio.Api/Cardapio.Api.csproj
 dotnet run --project src/Cardapio.Api/Cardapio.Api.csproj
 ```
 
-Com a API em execução, `GET http://localhost:5062/api` retorna `{"name":"Cardápio API - .net core","version":"0.1.0","message":"Enjoy then silence..."}` e `GET http://localhost:5062/api/health` retorna `{"status":"ok"}`. O documento OpenAPI de desenvolvimento está em `GET /openapi/v1.json`.
+Com a API em execução, `GET http://localhost:5062/api` retorna `{"name":"Cardápio API - .net core","version":"0.1.0","message":"Enjoy then silence..."}` e `GET http://localhost:5062/api/health` retorna `{"status":"ok"}`. Em desenvolvimento, a Swagger UI está em `GET /docs` e o documento OpenAPI JSON em `GET /docs-json` (alias `/openapi/v1.json`).
+
+`ConnectionStrings:Default` e `JWT_SECRET` são obrigatórios; a senha SQL e o segredo JWT ficam no armazenamento local do .NET User Secrets. `JWT_SECRET` precisa ter ao menos 32 bytes UTF-8. `PORT` é opcional e aceita 1–65535 (padrão 3035); em desenvolvimento, o perfil HTTP continua usando a porta 5062. Em desenvolvimento, `CORS_ORIGINS` omisso usa `http://localhost:5173`; em produção, a lista explícita é obrigatória.
 
 ```bash
 dotnet build Cardapio.sln -m:1 --no-incremental

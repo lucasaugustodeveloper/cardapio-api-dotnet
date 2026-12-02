@@ -26,25 +26,25 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 1 — Configuração e fronteira HTTP
 
-- [ ] Ler `DATABASE_URL` da configuração. **Aceite:** ausência ou formato inválido interrompe startup com erro sem revelar credenciais.
-- [ ] Ler e validar `JWT_SECRET`. **Aceite:** ausência ou menos de 32 bytes interrompe startup; valor não aparece em logs.
-- [ ] Validar `PORT` como inteiro entre 1 e 65535. **Aceite:** inválido é rejeitado com mensagem de configuração segura.
-- [ ] Validar `NODE_ENV`/ambiente ASP.NET equivalente. **Aceite:** comportamento de cookie depende do ambiente validado.
-- [ ] Implementar parser de `CORS_ORIGINS`. **Aceite:** aceita origens HTTP(S) exatas, rejeita caminho e barra final e exige lista em produção.
-- [ ] Validar `AUTH_COOKIE_SAME_SITE`. **Aceite:** aceita valores suportados; `none` só é permitido em produção com HTTPS.
-- [ ] Configurar serialização JSON camelCase. **Aceite:** contratos expõem nomes esperados independentemente dos nomes C#.
-- [ ] Criar middleware/filtro de erro para validação. **Aceite:** entrada inválida retorna 400 no envelope documentado.
-- [ ] Criar mapeamento de erro para não autenticado. **Aceite:** retorna 401 no envelope documentado.
-- [ ] Criar mapeamento de erro para autorização negada. **Aceite:** retorna 403 no envelope documentado.
-- [ ] Criar mapeamento de conflito de domínio/concorrência. **Aceite:** retorna 409 e preserva `code` quando definido.
-- [ ] Criar mapeamento de valores fora de faixa. **Aceite:** retorna 422 onde especificado.
-- [ ] Configurar CORS com credenciais e headers permitidos `Authorization`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. **Aceite:** origens não autorizadas não recebem permissão CORS.
-- [ ] Exigir `Origin` permitido em refresh. **Aceite:** ausente ou não permitido é rejeitado.
-- [ ] Exigir `Origin` permitido em logout. **Aceite:** ausente ou não permitido é rejeitado.
-- [ ] Configurar limite global de 100 requisições por janela de 60 segundos. **Aceite:** excesso recebe resposta definida e limite é aplicado globalmente.
-- [ ] Configurar OpenAPI para descrever rotas, esquemas e erros. **Aceite:** documento gerado reflete contratos publicados.
-- [ ] Publicar interface/documento OpenAPI nas rotas decididas no bloqueio documental. **Aceite:** URL estável e documentada em desenvolvimento.
-- [ ] Implementar logs estruturados com identificador de correlação. **Aceite:** requisições podem ser correlacionadas sem registrar dados secretos.
+- [x] Ler `ConnectionStrings__Default` da configuração SQL Server. **Aceite:** ausência, string malformada ou sem servidor interrompe startup com erro sem revelar credenciais.
+- [x] Ler e validar `JWT_SECRET`. **Aceite:** ausência ou menos de 32 bytes UTF-8 interrompe startup; segredo não aparece em mensagens/logs.
+- [x] Validar `PORT` como inteiro entre 1 e 65535 (padrão 3035). **Aceite:** inválido é rejeitado com mensagem de configuração segura.
+- [x] Validar `NODE_ENV`/`ASPNETCORE_ENVIRONMENT`. **Aceite:** apenas Development/Test/Staging/Production são reconhecidos e conflitos são rejeitados.
+- [x] Implementar parser de `CORS_ORIGINS`. **Aceite:** aceita apenas origens HTTP(S) exatas, rejeita path/barra/query/fragmento/duplicatas e exige lista em produção.
+- [x] Validar `AUTH_COOKIE_SAME_SITE`. **Aceite:** aceita Strict/Lax/None; None só em produção com HTTPS indicado por `ASPNETCORE_HTTPS_PORT` ou `ASPNETCORE_URLS`.
+- [x] Configurar serialização JSON camelCase. **Aceite:** contratos e envelopes expõem nomes esperados independentemente dos nomes C#.
+- [x] Criar middleware de erro para validação. **Aceite:** validação retorna 400 em `{statusCode,message,error}`.
+- [x] Criar mapeamento de erro para não autenticado. **Aceite:** retorna 401 no envelope documentado.
+- [x] Criar mapeamento de erro para autorização negada. **Aceite:** retorna 403 no envelope documentado.
+- [x] Criar mapeamento de conflito de domínio/concorrência. **Aceite:** retorna 409 e preserva `code` quando definido.
+- [x] Criar mapeamento de valores fora de faixa. **Aceite:** retorna 422 no envelope documentado.
+- [x] Configurar CORS com credenciais e headers permitidos `Authorization`, `Content-Type`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. **Aceite:** só origens exatas da allowlist recebem permissão CORS e headers não listados não são concedidos.
+- [x] Exigir `Origin` permitido em refresh. **Aceite:** ausente ou não permitido retorna 403 `ORIGIN_NOT_ALLOWED`.
+- [x] Exigir `Origin` permitido em logout. **Aceite:** ausente ou não permitido retorna 403 `ORIGIN_NOT_ALLOWED`.
+- [x] Configurar limite global de 100 requisições por janela de 60 segundos. **Aceite:** a 101ª requisição recebe 429 no envelope e o limite atravessa rotas.
+- [x] Configurar OpenAPI para descrever rotas, esquemas e erros. **Aceite:** `/docs-json` inclui caminhos, esquema camelCase e respostas 400/401/403/409/422/429.
+- [x] Publicar a interface/documento OpenAPI nas rotas decididas no bloqueio documental. **Aceite:** `/docs` (Swagger UI) e `/docs-json` respondem em desenvolvimento; interface e documentos não são publicados fora de desenvolvimento.
+- [x] Implementar logs estruturados com identificador de correlação. **Aceite:** `X-Correlation-ID` é validado/gerado, retornado e incluído no escopo de logs sem registrar conteúdo de exceções/segredos.
 
 ## Fase 2 — Persistência e domínio
 

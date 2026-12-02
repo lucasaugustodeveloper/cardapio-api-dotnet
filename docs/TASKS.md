@@ -10,7 +10,7 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 - [ ] Configurar SQL Server, persistência, migrations e ciclo de vida de conexão.
 - [ ] Configurar validação de entrada e fronteira HTTP (formatos de erro, CORS, rate limiting e OpenAPI com Swagger UI em `/docs` e JSON em `/docs-json` implementados; validação de entrada funcional permanece pendente).
 - [x] Criar ambiente local reproduzível com SQL Server e instruções atualizadas.
-- [ ] Configurar banco SQL Server exclusivo para testes de integração, separado do banco principal. **Aceite:** migrations, limpeza e fixtures dos testes apontam somente para o banco de teste.
+- [x] Configurar banco SQL Server exclusivo para testes de integração, separado do banco principal. **Aceite:** `ConnectionStrings:Test` aponta para `CardapioTests`; a factory de integração usa essa conexão e a migration foi aplicada somente nele.
 
 ## 2. Modelo e autenticação
 

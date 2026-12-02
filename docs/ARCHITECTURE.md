@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e infraestrutura local de SQL Server. Os demais componentes abaixo continuam como decisões e estrutura propostas até serem implementados.
+Este documento descreve a arquitetura alvo para a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. Os endpoints funcionais continuam pendentes.
 
 ## Visão geral
 
@@ -36,9 +36,13 @@ Uma organização inicial possível em `src/` é `Api`, `Application`, `Domain` 
 
 ## Persistência e consistência
 
-SQL Server armazena entidades com UUID (`uniqueidentifier`). Valores monetários são persistidos em centavos inteiros; os itens do pedido guardam snapshots de nome, preço, total de linha, participante e observação. Tokens QR, de participante e de acompanhamento são emitidos em texto uma única vez e persistidos como hash SHA-256.
+O acesso ao SQL Server usa EF Core 10 com o provider estável `Microsoft.EntityFrameworkCore.SqlServer` 10.0.10. `CardapioDbContext` é registrado como scoped por requisição; o container libera contexto e conexão ao encerrar o escopo. Migrations versionadas ficam em `Cardapio.Infrastructure/Persistence/Migrations`. A migration inicial foi aplicada e verificada em `CardapioTests`; nenhuma migration foi aplicada ao banco principal.
 
-Constraints e transações devem proteger unicidade de email e hashes, uma conta/sessão ativa por mesa e um item por participante + produto na cesta. Envio de cesta, ações em lote e fechamento de conta são atômicos. Operações concorrentes da mesma sessão/conta devem ser serializadas ou detectar revisão obsoleta e responder 409.
+SQL Server armazena entidades com UUID (`uniqueidentifier`). Valores de produto e pedido são persistidos em centavos inteiros; os itens do pedido guardam snapshots de nome, preço, total de linha, participante e observação. Contas armazenam o total final em `bigint`. Tokens QR, de participante, refresh e acompanhamento são emitidos em texto uma única vez e persistidos como hash SHA-256.
+
+Constraints e transações protegem unicidade de email e hashes, uma conta/sessão ativa por mesa e um item por participante + produto na cesta. O esquema declara essas constraints, chaves estrangeiras, checks de estado/faixa e índices de consulta. Envio de cesta, ações em lote e fechamento de conta são atômicos. Operações concorrentes da mesma sessão/conta devem ser serializadas ou detectar revisão obsoleta e responder 409.
+
+`PriceCents` rejeita zero, valores negativos, frações menores que um centavo e valores acima de `2.147.483.647` centavos. `OrderPricing` calcula linhas e total usando aritmética larga intermediária e rejeita pedidos vazios, com mais de 50 itens, quantidades fora de 1–99 ou total acima do limite. `AccountTotalJsonNumber` impede converter para número JSON uma conta cujo total em centavos não possa ser recuperado com segurança. O mapeamento das falhas financeiras para respostas HTTP pertence às fases que implementam as rotas.
 
 ## Segurança e borda HTTP
 
@@ -54,7 +58,7 @@ Constraints e transações devem proteger unicidade de email e hashes, uma conta
 
 Configuração obrigatória: `ConnectionStrings__Default` (connection string do SQL Server) e `JWT_SECRET` (mínimo 32 bytes). Configuração adicional: `PORT`, `NODE_ENV`, `CORS_ORIGINS` e `AUTH_COOKIE_SAME_SITE`. O ambiente de desenvolvimento local deve usar SQL Server em container ou uma instância local; Docker Compose deve iniciar apenas o banco, enquanto a aplicação roda separadamente.
 
-Os testes de integração usam um banco SQL Server dedicado, configurado separadamente (por exemplo, `ConnectionStrings__Test`). Ele não pode compartilhar o banco principal da aplicação. Migrations e rotinas que apagam ou recriam dados de teste devem operar somente nesse banco dedicado.
+Os testes de integração usam `ConnectionStrings:Test`, apontada ao banco SQL Server dedicado `CardapioTests`; a factory injeta essa conexão como `Default` no host de teste. Ela não pode compartilhar o banco principal da aplicação. Migrations e rotinas que apagam ou recriam dados de teste devem operar somente nesse banco dedicado.
 
 OpenAPI deve descrever os endpoints e contratos. A referência usa `/docs` e `/docs-json`; a réplica deve expor equivalentes estáveis e documentados. Migrações são aplicadas no deploy antes de iniciar a versão nova.
 

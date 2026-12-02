@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Cardapio.IntegrationTests;
@@ -9,11 +11,23 @@ namespace Cardapio.IntegrationTests;
 [Collection("API boundary")]
 public sealed class ApiFoundationContractTests : IClassFixture<ApiTestWebApplicationFactory>
 {
+    private readonly ApiTestWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public ApiFoundationContractTests(ApiTestWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public void Integration_host_uses_the_connection_configured_for_tests()
+    {
+        var configuration = _factory.Services.GetRequiredService<IConfiguration>();
+
+        Assert.Equal(
+            configuration.GetConnectionString("Test"),
+            configuration.GetConnectionString("Default"));
     }
 
     [Fact]

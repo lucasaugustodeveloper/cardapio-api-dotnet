@@ -17,7 +17,18 @@ cp .env.example .env
 docker compose up -d sqlserver
 ```
 
-O arquivo `.env` é local e ignorado pelo Git. O SQL Server fica disponível em `localhost:1433`. Ainda não há migrations ou conexão de persistência implementadas nesta fase.
+O arquivo `.env` é local e ignorado pelo Git. O SQL Server fica disponível em `localhost:1433`. A persistência usa EF Core 10; migrations ficam em `src/Cardapio.Infrastructure/Persistence/Migrations` e não são aplicadas automaticamente no startup da API.
+
+Para aplicar as migrations localmente, instale a ferramenta compatível e atualize o banco configurado em `ConnectionStrings__Default`:
+
+```bash
+dotnet tool install --global dotnet-ef --version 10.0.10
+dotnet ef database update \
+  --project src/Cardapio.Infrastructure \
+  --startup-project src/Cardapio.Api
+```
+
+`appsettings.Development.json` mantém `ConnectionStrings:Default` para o banco local e `ConnectionStrings:Test` para o banco dedicado `CardapioTests`. A factory dos testes de integração usa a conexão `Test` como `Default` no host de teste. A migration inicial já foi aplicada nesse banco. Nunca use o banco local principal para migrations ou fixtures de teste.
 
 ## Executar e validar
 
@@ -47,4 +58,4 @@ Os projetos de teste estão em `tests/Cardapio.UnitTests` e `tests/Cardapio.Inte
 - `src/Cardapio.Infrastructure`: adaptadores de persistência e serviços técnicos.
 - `tests/`: testes unitários e de integração HTTP.
 
-Autenticação, persistência, migrations e os fluxos de cardápio/pedidos/mesas continuam pendentes no [`ROADMAP.md`](ROADMAP.md).
+Autenticação, rotas funcionais de persistência e os fluxos de cardápio/pedidos/mesas continuam pendentes no [`ROADMAP.md`](ROADMAP.md).

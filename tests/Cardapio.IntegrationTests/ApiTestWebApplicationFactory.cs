@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Cardapio.IntegrationTests;
@@ -22,7 +23,10 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
     public ApiTestWebApplicationFactory()
     {
         SetEnvironment("ASPNETCORE_ENVIRONMENT", EnvironmentName);
-        SetEnvironment("ConnectionStrings__Default", "Server=localhost;Database=CardapioTests;User ID=test;Password=TestOnly!");
+        var testConnectionString = LoadTestConnectionString()
+            ?? "Server=localhost;Database=CardapioTests;User ID=test;Password=TestOnly!";
+        SetEnvironment("ConnectionStrings__Test", testConnectionString);
+        SetEnvironment("ConnectionStrings__Default", testConnectionString);
         SetEnvironment("JWT_SECRET", "unit-test-secret-that-is-at-least-32-bytes-long");
         SetEnvironment("CORS_ORIGINS", "http://localhost:5173");
         SetEnvironment("NODE_ENV", null);
@@ -54,6 +58,16 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
         }
 
         Environment.SetEnvironmentVariable(name, value);
+    }
+
+    private static string? LoadTestConnectionString()
+    {
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.Development.json", optional: true)
+            .Build();
+
+        return configuration.GetConnectionString("Test");
     }
 }
 

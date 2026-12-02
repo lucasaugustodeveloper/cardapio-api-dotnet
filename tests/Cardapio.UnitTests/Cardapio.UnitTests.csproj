@@ -14,5 +14,6 @@
     <ProjectReference Include="../../src/Cardapio.Domain/Cardapio.Domain.csproj" />
     <ProjectReference Include="../../src/Cardapio.Application/Cardapio.Application.csproj" />
     <ProjectReference Include="../../src/Cardapio.Api/Cardapio.Api.csproj" />
+    <ProjectReference Include="../../src/Cardapio.Infrastructure/Cardapio.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

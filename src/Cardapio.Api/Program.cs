@@ -3,6 +3,11 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Cardapio.Api.Configuration;
 using Cardapio.Api.Http;
+using Cardapio.Application.Security;
+using Cardapio.Application.Time;
+using Cardapio.Infrastructure.Persistence;
+using Cardapio.Infrastructure.Security;
+using Cardapio.Infrastructure.Time;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.OpenApi;
@@ -29,6 +34,9 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1"
     }));
 builder.Services.AddSingleton(runtimeSettings);
+builder.Services.AddCardapioPersistence(builder.Configuration.GetConnectionString("Default")!);
+builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
+builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -77,11 +85,11 @@ app.UseCors("ApiCors");
 var api = app.MapGroup("/api");
 
 api.MapGet("", () => Results.Ok(new
-    {
-        Name = "Cardápio API - .net core",
-        Version = "0.1.0",
-        Message = "Enjoy then silence..."
-    }))
+{
+    Name = "Cardápio API - .net core",
+    Version = "0.1.0",
+    Message = "Enjoy then silence..."
+}))
     .WithName("GetApiRoot")
     .WithTags("Foundation")
     .WithApiErrorResponses();

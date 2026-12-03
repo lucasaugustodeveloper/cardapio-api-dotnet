@@ -1,4 +1,13 @@
 @cardapio_api_HostAddress = http://localhost:5062
+@demoOrderId = 80000000-0000-4000-8000-000000000001
+@demoTableId = 93000000-0000-4000-8000-000000000001
+@demoSessionId = 95000000-0000-4000-8000-000000000001
+@demoParticipantToken = participante-demo-token-2026
+@demoQrToken = mesa-demo-token-2026
+@demoProductId = 92000000-0000-4000-8000-000000000001
+
+# Run the local seed first: dotnet run --project src/Cardapio.Api -- --seed-demo
+# The HTTP client cookie jar keeps refresh_token between calls to this host.
 
 GET {{cardapio_api_HostAddress}}/api
 Accept: application/json
@@ -26,6 +35,133 @@ Accept: text/html
 ###
 
 GET {{cardapio_api_HostAddress}}/swagger/v1/swagger.json
+Accept: application/json
+
+###
+
+### Login demonstrativo (OWNER); response body exposes accessToken, cookie jar stores refresh_token
+# @name demoLogin
+POST {{cardapio_api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "CardapioDemo2026!"
+}
+
+### Refresh reuses refresh_token from the cookie jar and requires an allowed Origin
+# @name refreshDemoLogin
+POST {{cardapio_api_HostAddress}}/api/auth/refresh
+Origin: http://localhost:5173
+
+### Logout revokes the current refresh cookie family and clears the cookie
+POST {{cardapio_api_HostAddress}}/api/auth/logout
+Origin: http://localhost:5173
+
+### Consultar catálogo público com paginação e filtros
+GET {{cardapio_api_HostAddress}}/api/products?name=prato&available=true&page=1&limit=10
+Accept: application/json
+
+### Pedido avulso; response body returns trackingToken once
+# @name standaloneOrder
+POST {{cardapio_api_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "customerName": "Cliente REST",
+  "items": [
+    { "productId": "{{demoProductId}}", "quantity": 1 }
+  ]
+}
+
+### Tracking uses the token from the creation response in X-Order-Tracking-Token
+GET {{cardapio_api_HostAddress}}/api/orders/{{standaloneOrder.response.body.$.id}}/tracking
+X-Order-Tracking-Token: {{standaloneOrder.response.body.$.trackingToken}}
+Accept: application/json
+
+### Login demonstrativo WAITER (used for approval and account close)
+# @name waiterLogin
+POST {{cardapio_api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "garcom@example.com",
+  "password": "CardapioGarcom2026!"
+}
+
+### Entrar pela mesa QR; response returns sessionId and a new participantToken
+# @name joinDemoTable
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions
+Content-Type: application/json
+
+{
+  "tableToken": "{{demoQrToken}}",
+  "name": "Participante REST"
+}
+
+### Ler sessão para obter a revisão atual
+# @name readDemoSession
+GET {{cardapio_api_HostAddress}}/api/table-order-sessions/{{joinDemoTable.response.body.$.sessionId}}
+X-Table-Participant-Token: {{joinDemoTable.response.body.$.participantToken}}
+Accept: application/json
+
+### Exemplo de resposta 400: quantidade fora de 1–99 (revisão não muda após rejeição)
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{joinDemoTable.response.body.$.sessionId}}/items
+X-Table-Participant-Token: {{joinDemoTable.response.body.$.participantToken}}
+If-Match: "{{readDemoSession.response.body.$.revision}}"
+Content-Type: application/json
+
+{
+  "productId": "{{demoProductId}}",
+  "quantity": 100
+}
+
+### Adicionar item à cesta; If-Match deve corresponder à revisão lida
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{joinDemoTable.response.body.$.sessionId}}/items
+X-Table-Participant-Token: {{joinDemoTable.response.body.$.participantToken}}
+If-Match: "{{readDemoSession.response.body.$.revision}}"
+Content-Type: application/json
+
+{
+  "productId": "{{demoProductId}}",
+  "quantity": 1,
+  "observation": "Exemplo de observação"
+}
+
+### Enviar cesta; pedido e limpeza da cesta são atômicos
+# @name tableParticipantOrder
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{joinDemoTable.response.body.$.sessionId}}/orders
+X-Table-Participant-Token: {{joinDemoTable.response.body.$.participantToken}}
+
+### Aprovar os pedidos pendentes da mesa em lote com o perfil WAITER
+POST {{cardapio_api_HostAddress}}/api/tables/{{demoTableId}}/orders/send-to-kitchen
+Authorization: Bearer {{waiterLogin.response.body.$.accessToken}}
+
+### Solicitar fechamento com o participante seed; exige cestas ativas vazias
+POST {{cardapio_api_HostAddress}}/api/table-order-sessions/{{demoSessionId}}/close-request
+X-Table-Participant-Token: {{demoParticipantToken}}
+
+### Ver solicitações de fechamento (WAITER)
+GET {{cardapio_api_HostAddress}}/api/tables/account-close-requests
+Authorization: Bearer {{waiterLogin.response.body.$.accessToken}}
+Accept: application/json
+
+### Consultar a conta da mesa antes de fechar (WAITER)
+GET {{cardapio_api_HostAddress}}/api/tables/{{demoTableId}}/account
+Authorization: Bearer {{waiterLogin.response.body.$.accessToken}}
+Accept: application/json
+
+### Fechar a conta solicitada (WAITER); não registra pagamento
+POST {{cardapio_api_HostAddress}}/api/tables/{{demoTableId}}/account/close
+Authorization: Bearer {{waiterLogin.response.body.$.accessToken}}
+
+### Tracking do pedido de mesa seed
+GET {{cardapio_api_HostAddress}}/api/orders/{{demoOrderId}}/tracking
+X-Order-Tracking-Token: pedido-demo-token-2026
+Accept: application/json
+
+### Resolver QR do seed
+GET {{cardapio_api_HostAddress}}/api/tables/resolve/{{demoQrToken}}
 Accept: application/json
 
 ###

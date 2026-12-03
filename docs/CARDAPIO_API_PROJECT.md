@@ -27,6 +27,8 @@ pnpm run start:dev
 
 Para desenvolvimento local da implementação de referência, configure PostgreSQL em `localhost:5432`, banco `cardapio`, usuário e senha `postgres`. Na réplica .NET, configure `ConnectionStrings__Default` para SQL Server e `JWT_SECRET` com **mínimo de 32 bytes**. Testes de integração da réplica .NET devem usar um banco SQL Server exclusivo, configurado separadamente (por exemplo, `ConnectionStrings__Test`), sem apontar para o banco principal; migrations e limpeza dos testes só podem executar nesse banco dedicado. Para criar dados de demonstração após aplicar as migrations da referência, execute `pnpm db:seed`. Esse seed é repetível, usa credenciais previsíveis e deve ficar restrito ao ambiente local. Arquivos `.env` contêm configuração local e não devem ser publicados.
 
+Na réplica .NET, aplique primeiro as migrations ao banco de `ConnectionStrings__Default` e execute `dotnet run --project src/Cardapio.Api/Cardapio.Api.csproj -- --seed-demo` para criar dados demonstrativos. O comando é restrito a `Development`, repetível e transacional. Cria o OWNER `admin@example.com` / `CardapioDemo2026!`, o WAITER `garcom@example.com` / `CardapioGarcom2026!`, categoria/produto, mesa, conta/sessão, participante e pedido. Os tokens previsíveis QR `mesa-demo-token-2026`, participante `participante-demo-token-2026` e tracking `pedido-demo-token-2026` são exclusivos para desenvolvimento. O seed não aplica migrations nem é executado no startup normal.
+
 | Variável | Função | Padrão / exigência |
 | --- | --- | --- |
 | `DATABASE_URL` | Conexão PostgreSQL usada pelo Prisma da implementação de referência | Obrigatória nessa implementação |
@@ -40,7 +42,7 @@ Para desenvolvimento local da implementação de referência, configure PostgreS
 
 Cada entrada em `CORS_ORIGINS` deve ser uma origem exata, sem caminho ou barra final. CORS aceita credenciais e os headers `Authorization`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. `POST /auth/refresh` e `POST /auth/logout` exigem um header `Origin` presente na lista permitida. Em produção, o cookie de refresh é `Secure`; para frontend e API em sites distintos, `SameSite=none` pode ser necessário. Em domínios sob o mesmo site, `strict` é a configuração preferida pelo projeto.
 
-O Swagger está em `GET /docs` e o documento OpenAPI em `GET /docs-json`.
+O Swagger está em `GET /docs` e o documento OpenAPI em `GET /docs-json`. A réplica .NET descreve Bearer, cookie `refresh_token`, `X-Table-Participant-Token` e `X-Order-Tracking-Token` como esquemas nas operações correspondentes; o QR é um parâmetro de caminho. Refresh e logout documentam o header `Origin` obrigatório.
 
 ## 3. Comandos disponíveis
 

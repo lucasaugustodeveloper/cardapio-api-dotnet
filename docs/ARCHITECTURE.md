@@ -2,7 +2,7 @@
 
 ## Estado do documento
 
-Este documento descreve a arquitetura da réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. A FASE 3 implementa login, access JWT HS256, refresh rotativo, logout e gestão de equipe. A FASE 4 implementa categorias e produtos. A FASE 5 implementa pedidos avulsos, tracking, ciclo operacional e resumos. A FASE 6 implementa administração de mesas, rotação/revogação de QR, entrada de participantes e mutações de sessão com controle otimista por `If-Match`. A FASE 7 implementa envio QR individual, snapshots, tracking, cancelamento do participante e operações de mesa em lote. A FASE 8 implementa consulta de conta pública e do garçom, pedido/fechamento da conta, totais visíveis e totais por participante; os contratos e a concorrência foram verificados em SQL Server dedicado.
+Este documento descreve a arquitetura da réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A FASE 0 entrega a solução em camadas, contratos `GET /api` e `GET /api/health`, e configuração local de SQL Server. A FASE 2 iniciou o modelo de domínio, o acesso via EF Core e a migration inicial, aplicada somente ao banco dedicado `CardapioTests`. A FASE 3 implementa login, access JWT HS256, refresh rotativo, logout e gestão de equipe. A FASE 4 implementa categorias e produtos. A FASE 5 implementa pedidos avulsos, tracking, ciclo operacional e resumos. A FASE 6 implementa administração de mesas, rotação/revogação de QR, entrada de participantes e mutações de sessão com controle otimista por `If-Match`. A FASE 7 implementa envio QR individual, snapshots, tracking, cancelamento do participante e operações de mesa em lote. A FASE 8 implementa contas de mesa com fechamento por WAITER e verificação em SQL Server dedicado. A FASE 9 entrega seed repetível restrito a Development, exemplos HTTP, esquemas de segurança no OpenAPI e instruções de migrations e deploy.
 
 ## Visão geral
 
@@ -61,7 +61,7 @@ Configuração obrigatória: `ConnectionStrings__Default` (connection string do 
 
 Os testes de integração usam `ConnectionStrings:Test`, apontada ao banco SQL Server dedicado `CardapioTests`; a factory injeta essa conexão como `Default` no host de teste. Ela não pode compartilhar o banco principal da aplicação. Migrations e rotinas que apagam ou recriam dados de teste devem operar somente nesse banco dedicado.
 
-OpenAPI deve descrever os endpoints e contratos. A referência usa `/docs` e `/docs-json`; a réplica deve expor equivalentes estáveis e documentados. Migrações são aplicadas no deploy antes de iniciar a versão nova.
+OpenAPI em desenvolvimento descreve os endpoints, respostas de erro, Bearer, cookie de refresh, tokens de participante/acompanhamento e o token QR como parâmetro de caminho. `/docs` e `/docs-json` ficam indisponíveis fora de Development. A opção `--seed-demo` cria dados locais previsíveis em transação e é recusada fora de Development; tokens QR, de participante e de acompanhamento continuam persistidos somente como SHA-256. Migrações são aplicadas no deploy antes de iniciar a versão nova.
 
 ## Observabilidade
 

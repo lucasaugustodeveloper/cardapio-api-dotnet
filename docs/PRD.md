@@ -2,7 +2,7 @@
 
 ## Estado
 
-Este PRD descreve o produto alvo da réplica .NET com base em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A base ASP.NET Core 10, autenticação/equipe, cardápio, pedidos avulsos com ciclo operacional, administração de mesas, tokens QR, entrada de participantes, cestas e envio QR individual com operações em lote estão implementados. Contas de mesa permanecem pendentes.
+Este PRD descreve o produto alvo da réplica .NET com base em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). A base ASP.NET Core 10, autenticação/equipe, cardápio, pedidos avulsos com ciclo operacional, administração de mesas, tokens QR, entrada de participantes, cestas, envio QR individual, operações em lote e contas de mesa estão implementados. A FASE 9 acrescenta seed de demonstração local, exemplos HTTP e documentação de OpenAPI e deploy.
 
 ## Problema
 

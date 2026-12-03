@@ -1,20 +1,20 @@
 # Plano de trabalho
 
-O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). As caixas são marcadas após implementação e verificação. A fundação HTTP e a solução em camadas já foram entregues; os demais recursos continuam pendentes.
+O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJECT.md`](CARDAPIO_API_PROJECT.md). As caixas são marcadas após implementação e verificação. Fundação HTTP, autenticação, cardápio, pedidos, mesas, contas e os entregáveis de seed/documentação da FASE 9 estão implementados; equivalência e release continuam pendentes.
 
 ## 1. Fundação
 
 - [x] Remover o endpoint de exemplo `/weatherforecast` e definir endpoint raiz/health conforme decisão do contrato.
 - [x] Organizar solução em API, aplicação, domínio e infraestrutura.
 - [x] Validar configuração obrigatória (`ConnectionStrings__Default`, `JWT_SECRET`) e parâmetros (`PORT`, CORS, ambiente e SameSite).
-- [ ] Configurar SQL Server, persistência, migrations e ciclo de vida de conexão.
-- [ ] Configurar validação de entrada e fronteira HTTP (formatos de erro, CORS, rate limiting e OpenAPI com Swagger UI em `/docs` e JSON em `/docs-json` implementados; validação de entrada funcional permanece pendente).
+- [x] Configurar SQL Server, persistência, migrations e ciclo de vida de conexão.
+- [x] Configurar validação de entrada e fronteira HTTP (formatos de erro, CORS, rate limiting e OpenAPI com Swagger UI em `/docs` e JSON em `/docs-json`).
 - [x] Criar ambiente local reproduzível com SQL Server e instruções atualizadas.
 - [x] Configurar banco SQL Server exclusivo para testes de integração, separado do banco principal. **Aceite:** `ConnectionStrings:Test` aponta para `CardapioTests`; a factory de integração usa essa conexão e a migration foi aplicada somente nele.
 
 ## 2. Modelo e autenticação
 
-- [ ] Modelar entidades, UUIDs, índices, constraints e relações especificados.
+- [x] Modelar entidades, UUIDs, índices, constraints e relações especificados.
 - [x] Implementar hashing e verificação de senha e provisionamento local de OWNER.
 - [x] Implementar login e access JWT HS256 de 15 minutos.
 - [x] Implementar refresh rotativo, família, janela de 7 dias, limite absoluto de 30 dias e revogação.
@@ -59,7 +59,7 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 - [ ] Comparar rotas e schemas gerados com a especificação e OpenAPI da referência.
 - [ ] Completar testes unitários, integração HTTP e concorrência.
-- [ ] Criar seed repetível com dados demonstrativos, restrito a desenvolvimento.
-- [ ] Atualizar README e exemplos HTTP para refletir capacidades realmente implementadas.
-- [ ] Documentar deploy, aplicação de migrations e variáveis de produção.
+- [x] Criar seed repetível com dados demonstrativos, restrito a desenvolvimento.
+- [x] Atualizar README e exemplos HTTP para refletir capacidades realmente implementadas.
+- [x] Documentar deploy, aplicação de migrations e variáveis de produção.
 - [ ] Executar build, testes e revisão de dependências antes da primeira versão funcional.

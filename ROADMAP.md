@@ -209,21 +209,21 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 9 — Seed, exemplos, documentação e deploy
 
-- [ ] Implementar seed repetível para ambiente local. **Aceite:** execuções repetidas não duplicam entidades necessárias.
-- [ ] Criar usuário demonstrativo e credenciais locais especificadas. **Aceite:** seed é recusado em produção e README alerta sobre credenciais previsíveis.
-- [ ] Criar dados demonstrativos de categoria/produto/mesa/sessão/pedido. **Aceite:** exemplos HTTP podem executar fluxos sem IDs manuais não documentados.
-- [ ] Atualizar arquivo `.http` com chamada raiz/health. **Aceite:** chamada funciona com endereço de desenvolvimento.
-- [ ] Adicionar exemplo HTTP de login com cookie jar. **Aceite:** refresh/logout reutilizam cookie corretamente.
-- [ ] Adicionar exemplo HTTP de consulta de catálogo. **Aceite:** demonstra paginação e filtros.
-- [ ] Adicionar exemplo HTTP de fluxo de pedido avulso e tracking. **Aceite:** token de tracking é usado no header correto.
-- [ ] Adicionar exemplo HTTP de fluxo QR, cesta e pedido individual. **Aceite:** usa token QR e token do participante nos pontos corretos.
-- [ ] Adicionar exemplo HTTP de solicitação e fechamento de conta. **Aceite:** demonstra perfil WAITER e estados necessários.
-- [ ] Atualizar OpenAPI com esquemas de segurança Bearer, cookies e headers de tokens. **Aceite:** consumidores conseguem identificar credenciais por endpoint.
-- [ ] Atualizar documentação de instalação e variáveis. **Aceite:** todos os nomes, defaults e validações correspondem à aplicação.
-- [ ] Documentar aplicação de migrations no deploy. **Aceite:** deploy aplica migrations antes de iniciar código novo.
-- [ ] Documentar deploy de produção e configuração CORS/cookies. **Aceite:** instruções cobrem HTTPS, Secure e SameSite.
-- [ ] Atualizar `README.md` para remover afirmações de scaffold quando os recursos forem entregues. **Aceite:** README lista somente capacidades existentes.
-- [ ] Atualizar `docs/TASKS.md` de acordo com funcionalidades entregues. **Aceite:** sem divergência entre checklist macro e roadmap.
+- [x] Implementar seed repetível para ambiente local. **Aceite:** execuções repetidas não duplicam entidades necessárias.
+- [x] Criar usuário demonstrativo e credenciais locais especificadas. **Aceite:** seed é recusado em produção e README alerta sobre credenciais previsíveis.
+- [x] Criar dados demonstrativos de categoria/produto/mesa/sessão/pedido. **Aceite:** exemplos HTTP podem executar fluxos sem IDs manuais não documentados.
+- [x] Atualizar arquivo `.http` com chamada raiz/health. **Aceite:** chamada funciona com endereço de desenvolvimento.
+- [x] Adicionar exemplo HTTP de login com cookie jar. **Aceite:** refresh/logout reutilizam cookie corretamente.
+- [x] Adicionar exemplo HTTP de consulta de catálogo. **Aceite:** demonstra paginação e filtros.
+- [x] Adicionar exemplo HTTP de fluxo de pedido avulso e tracking. **Aceite:** token de tracking é usado no header correto.
+- [x] Adicionar exemplo HTTP de fluxo QR, cesta e pedido individual. **Aceite:** usa token QR e token do participante nos pontos corretos.
+- [x] Adicionar exemplo HTTP de solicitação e fechamento de conta. **Aceite:** demonstra perfil WAITER e estados necessários.
+- [x] Atualizar OpenAPI com esquemas de segurança Bearer, cookies e headers de tokens. **Aceite:** consumidores conseguem identificar credenciais por endpoint.
+- [x] Atualizar documentação de instalação e variáveis. **Aceite:** todos os nomes, defaults e validações correspondem à aplicação.
+- [x] Documentar aplicação de migrations no deploy. **Aceite:** deploy aplica migrations antes de iniciar código novo.
+- [x] Documentar deploy de produção e configuração CORS/cookies. **Aceite:** instruções cobrem HTTPS, Secure e SameSite.
+- [x] Atualizar `README.md` para remover afirmações de scaffold quando os recursos forem entregues. **Aceite:** README lista somente capacidades existentes.
+- [x] Atualizar `docs/TASKS.md` de acordo com funcionalidades entregues. **Aceite:** sem divergência entre checklist macro e roadmap.
 
 ## Fase 10 — Verificação de equivalência e release
 

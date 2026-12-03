@@ -28,6 +28,8 @@ dotnet ef database update \
   --startup-project src/Cardapio.Api
 ```
 
+Em produção, execute o mesmo `dotnet ef database update` como etapa de release, apontando `ConnectionStrings__Default` para o banco de produção, e só então inicie a nova versão da API. O startup da aplicação não aplica migrations automaticamente. Não use `ConnectionStrings:Test` nessa etapa.
+
 `appsettings.Development.json` mantém `ConnectionStrings:Default` para o banco local e `ConnectionStrings:Test` para o banco dedicado `CardapioTests`. A factory dos testes de integração usa a conexão `Test` como `Default` no host de teste. A migration inicial já foi aplicada nesse banco. Nunca use o banco local principal para migrations ou fixtures de teste.
 
 ## Executar e validar
@@ -43,7 +45,17 @@ Com a API em execução, `GET http://localhost:5062/api` retorna `{"name":"Card�
 
 `ConnectionStrings:Default` e `JWT_SECRET` são obrigatórios; a senha SQL e o segredo JWT ficam no armazenamento local do .NET User Secrets. `JWT_SECRET` precisa ter ao menos 32 bytes UTF-8. `PORT` é opcional e aceita 1–65535 (padrão 3035); em desenvolvimento, o perfil HTTP continua usando a porta 5062. Em desenvolvimento, `CORS_ORIGINS` omisso usa `http://localhost:5173`; em produção, a lista explícita é obrigatória.
 
-Para provisionar o OWNER local, configure `DevelopmentOwner:Email` e `DevelopmentOwner:Password` no User Secrets. A senha deve ter de 12 a 128 caracteres. O provisionamento é repetível, não altera um OWNER já existente e só roda em `Development`; não há rota pública para criar OWNER. Login, refresh rotativo, logout e gestão de equipe estão disponíveis em `/api/auth/*` e `/api/team-members`. Pedidos avulsos podem ser criados em `/api/orders`, acompanhados com `X-Order-Tracking-Token` e operados por perfil; os resumos gerenciais usam `/api/orders/summary` e `/api/orders/approvals/summary`.
+Depois de aplicar as migrations, gere os dados demonstrativos locais uma vez:
+
+```bash
+dotnet run --project src/Cardapio.Api/Cardapio.Api.csproj -- --seed-demo
+```
+
+O comando é repetível e aceito somente no ambiente `Development`. Ele cria `admin@example.com` / `CardapioDemo2026!` (`OWNER`), `garcom@example.com` / `CardapioGarcom2026!` (`WAITER`), catálogo, mesa, sessão e pedido de exemplo. Os tokens previsíveis de demonstração estão listados em `cardapio-api-dotnet.http` e `docs/CARDAPIO_API_PROJECT.md`; use-os somente localmente. Nunca configure essas credenciais em produção. O comando recusa qualquer ambiente diferente de Development.
+
+Para provisionar outro OWNER local, configure `DevelopmentOwner:Email` e `DevelopmentOwner:Password` no User Secrets. A senha deve ter de 12 a 128 caracteres. O provisionamento é repetível, não altera um OWNER já existente e só roda em `Development`; não há rota pública para criar OWNER. Login, refresh rotativo, logout e gestão de equipe estão disponíveis em `/api/auth/*` e `/api/team-members`. Pedidos avulsos podem ser criados em `/api/orders`, acompanhados com `X-Order-Tracking-Token` e operados por perfil; os resumos gerenciais usam `/api/orders/summary` e `/api/orders/approvals/summary`.
+
+Configure produção com `NODE_ENV=production`, `CORS_ORIGINS` contendo origens HTTPS exatas separadas por vírgula e `AUTH_COOKIE_SAME_SITE=strict` quando frontend e API compartilham o mesmo site. Para sites distintos, use `AUTH_COOKIE_SAME_SITE=none` somente com HTTPS; o cookie refresh é `Secure` em produção. Configure `ConnectionStrings__Default` e um `JWT_SECRET` aleatório de pelo menos 32 bytes por meio do gerenciador de segredos do ambiente. Não publique `.env`, credenciais de seed, cookies, JWTs ou tokens.
 
 ```bash
 dotnet build Cardapio.sln -m:1 --no-incremental
@@ -60,4 +72,4 @@ Os projetos de teste estão em `tests/Cardapio.UnitTests` e `tests/Cardapio.Inte
 - `src/Cardapio.Infrastructure`: adaptadores de persistência e serviços técnicos.
 - `tests/`: testes unitários e de integração HTTP.
 
-As rotas de cardápio e pedidos avulsos estão implementadas. Pedidos QR, mesas, sessões, cestas e contas continuam pendentes conforme o [`ROADMAP.md`](ROADMAP.md).
+Cardápio, pedidos avulsos e QR, operação de mesas, cestas e contas estão implementados. Consulte o [`ROADMAP.md`](ROADMAP.md) para o estado da verificação de equivalência e release.

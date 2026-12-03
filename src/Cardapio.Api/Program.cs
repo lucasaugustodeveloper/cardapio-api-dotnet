@@ -1,6 +1,7 @@
 using Cardapio.Api.Authentication;
 using Cardapio.Api.Configuration;
 using Cardapio.Api.Http;
+using Cardapio.Api.OpenApi;
 using Cardapio.Api.Menu;
 using Cardapio.Api.Orders;
 using Cardapio.Api.Tables;
@@ -24,6 +25,12 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+var runDemoSeed = args.Contains("--seed-demo", StringComparer.Ordinal);
+if (runDemoSeed && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException("The demonstration seed is available only in Development.");
+}
+
 var runtimeSettings = ApiRuntimeSettings.Load(builder.Configuration, builder.Environment.EnvironmentName);
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["PORT"]))
@@ -36,7 +43,11 @@ else if (string.IsNullOrWhiteSpace(builder.Configuration["urls"])
     builder.WebHost.UseUrls($"http://0.0.0.0:{runtimeSettings.Port}");
 }
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<CardapioOpenApiDocumentTransformer>();
+    options.AddOperationTransformer<CardapioOpenApiOperationTransformer>();
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -58,6 +69,7 @@ builder.Services.AddSingleton<IAccessTokenService>(serviceProvider => new Access
     builder.Configuration["JWT_SECRET"]!, serviceProvider.GetRequiredService<IClock>()));
 builder.Services.AddScoped<AuthenticationAndTeamService>();
 builder.Services.AddScoped<DevelopmentOwnerProvisioner>();
+builder.Services.AddScoped<DevelopmentDemoSeeder>();
 builder.Services.AddAuthentication("Bearer")
     .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("Bearer", _ => { });
 builder.Services.AddAuthorization(options =>
@@ -94,6 +106,15 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+if (runDemoSeed)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<DevelopmentDemoSeeder>()
+        .SeedAsync(builder.Environment.EnvironmentName);
+    Console.WriteLine("Development demonstration data is ready.");
+    return;
+}
+
 if (runtimeSettings.IsDevelopment)
 {
     app.MapOpenApi("/docs-json");
@@ -102,7 +123,7 @@ if (runtimeSettings.IsDevelopment)
     app.UseSwaggerUI(options =>
     {
         options.RoutePrefix = "docs";
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Cardápio API v1");
+        options.SwaggerEndpoint("/docs-json", "Cardápio API v1");
     });
 }
 

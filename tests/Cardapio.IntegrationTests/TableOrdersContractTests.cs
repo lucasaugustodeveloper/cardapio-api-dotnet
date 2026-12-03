@@ -219,6 +219,185 @@ public sealed class TableOrdersContractTests(ApiTestWebApplicationFactory factor
         }
     }
 
+    [Fact]
+    public async Task Account_contract_counts_pending_orders_hides_them_until_waiter_approval_and_closes_atomically()
+    {
+        var manager = await CreateUserAsync(UserRole.Manager);
+        var waiter = await CreateUserAsync(UserRole.Waiter);
+        using var admin = await AuthenticatedClientAsync(manager);
+        using var authorizedWaiter = await AuthenticatedClientAsync(waiter);
+        using var client = factory.CreateClient();
+        var table = await CreateTableAsync(admin);
+        var categoryId = await CreateCategoryAsync(admin);
+        var productId = await CreateProductAsync(admin, categoryId);
+        try
+        {
+            using var missingTableAccount = await GetWaiterAccountAsync(authorizedWaiter, Guid.NewGuid());
+            Assert.Equal(HttpStatusCode.NotFound, missingTableAccount.StatusCode);
+            var first = await JoinAsync(client, table.Token, "Alex");
+            var second = await JoinAsync(client, table.Token, "Alex");
+            var third = await JoinAsync(client, table.Token, "Alex");
+            using var missingToken = await client.GetAsync($"/api/table-order-sessions/{first.SessionId}/account");
+            Assert.Equal(HttpStatusCode.Unauthorized, missingToken.StatusCode);
+            using var invalidToken = await GetParticipantAccountAsync(client, first.SessionId, "not-a-participant-token");
+            Assert.Equal(HttpStatusCode.NotFound, invalidToken.StatusCode);
+            await AddItemAsync(client, first, third.Revision, productId, 2, null);
+            await AddItemAsync(client, second, third.Revision + 1, productId, 1, null);
+            await AddItemAsync(client, third, third.Revision + 2, productId, 1, null);
+            using var blockedClose = await SendCloseRequestAsync(client, first.SessionId, first.Token);
+            Assert.Equal(HttpStatusCode.Conflict, blockedClose.StatusCode);
+            using var prematureClose = await authorizedWaiter.PostAsync($"/api/tables/{table.Id}/account/close", null);
+            Assert.Equal(HttpStatusCode.Conflict, prematureClose.StatusCode);
+
+            using var firstOrder = await SendOrderAsync(client, first.SessionId, first.Token, "/orders");
+            using var firstBody = JsonDocument.Parse(await firstOrder.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.Created, firstOrder.StatusCode);
+            using var secondOrder = await SendOrderAsync(client, second.SessionId, second.Token, "/orders");
+            Assert.Equal(HttpStatusCode.Created, secondOrder.StatusCode);
+            using var cancelledOrderResponse = await SendOrderAsync(client, third.SessionId, third.Token, "/orders");
+            using var cancelledOrderBody = JsonDocument.Parse(await cancelledOrderResponse.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.Created, cancelledOrderResponse.StatusCode);
+            var cancelledOrderId = cancelledOrderBody.RootElement.GetProperty("id").GetGuid();
+            using var participantCancellation = await CancelOrderAsync(client, cancelledOrderId, third.Token);
+            Assert.Equal(HttpStatusCode.OK, participantCancellation.StatusCode);
+
+            using var pendingAccount = await GetParticipantAccountAsync(client, first.SessionId, first.Token);
+            using var pendingBody = JsonDocument.Parse(await pendingAccount.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.OK, pendingAccount.StatusCode);
+            Assert.Equal("OPEN", pendingBody.RootElement.GetProperty("status").GetString());
+            Assert.Equal(375, pendingBody.RootElement.GetProperty("totalCents").GetInt64());
+            Assert.Empty(pendingBody.RootElement.GetProperty("orders").EnumerateArray());
+
+            using var approval = await authorizedWaiter.PostAsync($"/api/tables/{table.Id}/orders/send-to-kitchen", null);
+            Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+
+            using var visibleAccount = await GetWaiterAccountAsync(authorizedWaiter, table.Id);
+            using var visibleBody = JsonDocument.Parse(await visibleAccount.Content.ReadAsStringAsync());
+            Assert.True(visibleAccount.StatusCode == HttpStatusCode.OK, visibleBody.RootElement.GetRawText());
+            Assert.Equal(375, visibleBody.RootElement.GetProperty("totalCents").GetInt64());
+            Assert.Equal(2, visibleBody.RootElement.GetProperty("orders").GetArrayLength());
+            var people = visibleBody.RootElement.GetProperty("totalsByPerson").EnumerateArray().ToArray();
+            Assert.Equal(2, people.Length);
+            Assert.All(people, person => Assert.Equal("Alex", person.GetProperty("participantName").GetString()));
+            Assert.Equal(2, people.Select(person => person.GetProperty("participantId").GetGuid()).Distinct().Count());
+
+            using var closeRequest = await SendCloseRequestAsync(client, first.SessionId, first.Token);
+            Assert.Equal(HttpStatusCode.OK, closeRequest.StatusCode);
+            using var duplicateCloseRequest = await SendCloseRequestAsync(client, first.SessionId, second.Token);
+            Assert.Equal(HttpStatusCode.OK, duplicateCloseRequest.StatusCode);
+            using var requests = await authorizedWaiter.GetAsync("/api/tables/account-close-requests");
+            using var requestsBody = JsonDocument.Parse(await requests.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.OK, requests.StatusCode);
+            Assert.Contains(requestsBody.RootElement.EnumerateArray(), request => request.GetProperty("tableId").GetGuid() == table.Id);
+            using var forbiddenRequests = await admin.GetAsync("/api/tables/account-close-requests");
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenRequests.StatusCode);
+            using var forbiddenAccount = await GetWaiterAccountAsync(admin, table.Id);
+            Assert.Equal(HttpStatusCode.Forbidden, forbiddenAccount.StatusCode);
+            using var afterRequest = await SendOrderAsync(client, first.SessionId, first.Token, "/orders");
+            Assert.Equal(HttpStatusCode.Conflict, afterRequest.StatusCode);
+            using var close = await authorizedWaiter.PostAsync($"/api/tables/{table.Id}/account/close", null);
+            Assert.Equal(HttpStatusCode.OK, close.StatusCode);
+            using var closedAccount = await GetParticipantAccountAsync(client, first.SessionId, first.Token);
+            using var closedBody = JsonDocument.Parse(await closedAccount.Content.ReadAsStringAsync());
+            Assert.Equal("CLOSED", closedBody.RootElement.GetProperty("status").GetString());
+            Assert.Equal(375, closedBody.RootElement.GetProperty("totalCents").GetInt64());
+
+            var nextVisit = await JoinAsync(client, table.Token, "Alex");
+            Assert.NotEqual(first.SessionId, nextVisit.SessionId);
+            using var newVisitAccount = await GetParticipantAccountAsync(client, nextVisit.SessionId, nextVisit.Token);
+            using var newVisitBody = JsonDocument.Parse(await newVisitAccount.Content.ReadAsStringAsync());
+            Assert.NotEqual(closedBody.RootElement.GetProperty("accountId").GetGuid(), newVisitBody.RootElement.GetProperty("accountId").GetGuid());
+            Assert.Equal(0, newVisitBody.RootElement.GetProperty("totalCents").GetInt64());
+            await AddItemAsync(client, nextVisit, nextVisit.Revision, productId, 1, null);
+            using var newVisitOrder = await SendOrderAsync(client, nextVisit.SessionId, nextVisit.Token, "/orders");
+            Assert.Equal(HttpStatusCode.Created, newVisitOrder.StatusCode);
+            using var preservedClosedAccount = await GetParticipantAccountAsync(client, first.SessionId, first.Token);
+            using var preservedBody = JsonDocument.Parse(await preservedClosedAccount.Content.ReadAsStringAsync());
+            Assert.Equal(375, preservedBody.RootElement.GetProperty("totalCents").GetInt64());
+        }
+        finally
+        {
+            await DeleteFeatureDataAsync(table.Id, categoryId, productId);
+            await DeleteUserAsync(manager.Id);
+            await DeleteUserAsync(waiter.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Sending_last_basket_concurrently_with_close_request_keeps_one_consistent_account_state()
+    {
+        var manager = await CreateUserAsync(UserRole.Manager);
+        var waiter = await CreateUserAsync(UserRole.Waiter);
+        using var admin = await AuthenticatedClientAsync(manager);
+        using var authorizedWaiter = await AuthenticatedClientAsync(waiter);
+        using var client = factory.CreateClient();
+        var table = await CreateTableAsync(admin);
+        var categoryId = await CreateCategoryAsync(admin);
+        var productId = await CreateProductAsync(admin, categoryId);
+        try
+        {
+            var participant = await JoinAsync(client, table.Token, "Race case");
+            await AddItemAsync(client, participant, participant.Revision, productId, 1, null);
+
+            var operations = await Task.WhenAll(
+                SendOrderAsync(client, participant.SessionId, participant.Token, "/orders"),
+                SendCloseRequestAsync(client, participant.SessionId, participant.Token));
+            using var sent = operations[0];
+            using var requested = operations[1];
+            Assert.Equal(HttpStatusCode.Created, sent.StatusCode);
+            Assert.Contains(requested.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict });
+            Assert.Equal(0, await BasketCountAsync(participant.ParticipantId));
+            Assert.Equal(1, await OrderCountAsync(participant.SessionId));
+
+            if (requested.StatusCode == HttpStatusCode.Conflict)
+            {
+                using var retry = await SendCloseRequestAsync(client, participant.SessionId, participant.Token);
+                Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+            }
+
+            var closes = await Task.WhenAll(
+                authorizedWaiter.PostAsync($"/api/tables/{table.Id}/account/close", null),
+                authorizedWaiter.PostAsync($"/api/tables/{table.Id}/account/close", null));
+            using var close1 = closes[0];
+            using var close2 = closes[1];
+            var closeDiagnostics = await Task.WhenAll(closes.Select(async response =>
+                $"{response.StatusCode}: {await response.Content.ReadAsStringAsync()}"));
+            Assert.True(closes.Count(response => response.StatusCode == HttpStatusCode.OK) == 1,
+                string.Join(" | ", closeDiagnostics));
+            Assert.All(closes, response => Assert.Contains(response.StatusCode,
+                new[] { HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.Conflict }));
+
+            using var account = await GetParticipantAccountAsync(client, participant.SessionId, participant.Token);
+            using var accountBody = JsonDocument.Parse(await account.Content.ReadAsStringAsync());
+            Assert.Equal(HttpStatusCode.OK, account.StatusCode);
+            Assert.Equal("CLOSED", accountBody.RootElement.GetProperty("status").GetString());
+            Assert.Equal(125, accountBody.RootElement.GetProperty("totalCents").GetInt64());
+        }
+        finally
+        {
+            await DeleteFeatureDataAsync(table.Id, categoryId, productId);
+            await DeleteUserAsync(manager.Id);
+            await DeleteUserAsync(waiter.Id);
+        }
+    }
+
+    private static async Task<HttpResponseMessage> GetParticipantAccountAsync(HttpClient client, Guid sessionId, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/table-order-sessions/{sessionId}/account");
+        request.Headers.Add("X-Table-Participant-Token", token);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> GetWaiterAccountAsync(HttpClient client, Guid tableId) =>
+        await client.GetAsync($"/api/tables/{tableId}/account");
+
+    private static async Task<HttpResponseMessage> SendCloseRequestAsync(HttpClient client, Guid sessionId, string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/table-order-sessions/{sessionId}/close-request");
+        request.Headers.Add("X-Table-Participant-Token", token);
+        return await client.SendAsync(request);
+    }
+
     private async Task<User> CreateUserAsync(UserRole role)
     {
         using var scope = factory.Services.CreateScope();

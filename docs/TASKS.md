@@ -49,11 +49,11 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 ## 6. Contas e operações em lote
 
-- [ ] Implementar listagem de pedidos da conta e envio/cancelamento em lote transacional.
-- [ ] Implementar consulta pública e de garçom com totais por participante.
-- [ ] Implementar solicitação de fechamento bloqueando novos envios.
-- [ ] Implementar fechamento por WAITER, total congelado e liberação para visita seguinte.
-- [ ] Testar totais, visibilidade dos pedidos, homônimos, fechamento concorrente e atomicidade.
+- [x] Implementar listagem de pedidos da conta e envio/cancelamento em lote transacional.
+- [x] Implementar consulta pública e de garçom com totais por participante.
+- [x] Implementar solicitação de fechamento bloqueando novos envios.
+- [x] Implementar fechamento por WAITER, total congelado e liberação para visita seguinte.
+- [x] Testar totais, visibilidade dos pedidos, homônimos, fechamento concorrente e atomicidade.
 
 ## 7. Entrega
 

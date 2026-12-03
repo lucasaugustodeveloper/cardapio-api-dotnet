@@ -26,6 +26,10 @@ public sealed record TableOrderView(Guid Id, string? CustomerName, string Status
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Confirmed = null);
 public sealed record TableOrdersView(IReadOnlyList<TableOrderView> Orders, long TotalCents);
 public sealed record TableBatchResult(int AffectedCount);
+public sealed record TableAccountView(Guid AccountId, string Status, long TotalCents, IReadOnlyList<TableOrderView> Orders,
+    IReadOnlyList<TablePersonTotal>? TotalsByPerson = null);
+public sealed record TablePersonTotal(Guid ParticipantId, string ParticipantName, long TotalCents);
+public sealed record TableAccountCloseRequestView(Guid TableId, Guid AccountId, string TableLabel, DateTimeOffset RequestedAt, long TotalCents);
 
 public sealed class TableOperationException(int statusCode, string message) : Exception(message)
 {
@@ -50,4 +54,9 @@ public interface ITableService
     Task<TableOrdersView> GetTableOrdersAsync(Guid tableId, CancellationToken cancellationToken);
     Task<TableBatchResult> SendTableOrdersToKitchenAsync(Guid tableId, Guid userId, string role, CancellationToken cancellationToken);
     Task<TableBatchResult> CancelTableOrdersAsync(Guid tableId, CancellationToken cancellationToken);
+    Task<TableAccountView?> GetParticipantAccountAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken);
+    Task<TableAccountView> RequestAccountCloseAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TableAccountCloseRequestView>> GetAccountCloseRequestsAsync(CancellationToken cancellationToken);
+    Task<TableAccountView> GetWaiterAccountAsync(Guid tableId, CancellationToken cancellationToken);
+    Task<TableAccountView> CloseAccountAsync(Guid tableId, Guid userId, CancellationToken cancellationToken);
 }

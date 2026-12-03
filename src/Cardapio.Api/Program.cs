@@ -66,6 +66,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("OwnerOnly", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER"));
     options.AddPolicy("Managers", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER"));
     options.AddPolicy("Waiters", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER", "WAITER"));
+    options.AddPolicy("WaiterOnly", policy => policy.RequireAuthenticatedUser().RequireRole("WAITER"));
     options.AddPolicy("Kitchen", policy => policy.RequireAuthenticatedUser().RequireRole("OWNER", "MANAGER", "KITCHEN"));
 });
 builder.Services.ConfigureHttpJsonOptions(options =>

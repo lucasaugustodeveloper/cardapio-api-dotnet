@@ -38,6 +38,18 @@ public static class TableEndpointExtensions
             .WithTags("Table sessions").WithApiErrorResponses().Produces<TableOrderView>(201).Produces(401).Produces(404).Produces(409).Produces(422);
         api.MapPost("/table-order-sessions/{sessionId:guid}/confirm", ConfirmOrderAsync).WithName("ConfirmTableParticipantOrder")
             .WithTags("Table sessions").WithApiErrorResponses().Produces<TableOrderView>(201).Produces(401).Produces(404).Produces(409).Produces(422);
+        api.MapGet("/table-order-sessions/{sessionId:guid}/account", GetParticipantAccountAsync).WithName("GetParticipantTableAccount")
+            .WithTags("Table accounts").WithApiErrorResponses().Produces<TableAccountView>(200).Produces(401).Produces(404).Produces(422);
+        api.MapPost("/table-order-sessions/{sessionId:guid}/close-request", RequestAccountCloseAsync).WithName("RequestTableAccountClose")
+            .WithTags("Table accounts").WithApiErrorResponses().Produces<TableAccountView>(200).Produces(401).Produces(404).Produces(409).Produces(422);
+
+        var waiterAccounts = api.MapGroup("/tables").RequireAuthorization("WaiterOnly").WithTags("Table accounts");
+        waiterAccounts.MapGet("/account-close-requests", GetAccountCloseRequestsAsync).WithName("GetTableAccountCloseRequests")
+            .WithApiErrorResponses().Produces<TableAccountCloseRequestView[]>(200).Produces(403).Produces(422);
+        waiterAccounts.MapGet("/{tableId:guid}/account", GetWaiterAccountAsync).WithName("GetWaiterTableAccount")
+            .WithApiErrorResponses().Produces<TableAccountView>(200).Produces(403).Produces(404).Produces(422);
+        waiterAccounts.MapPost("/{tableId:guid}/account/close", CloseAccountAsync).WithName("CloseTableAccount")
+            .WithApiErrorResponses().Produces<TableAccountView>(200).Produces(403).Produces(404).Produces(409).Produces(422);
 
         var operations = api.MapGroup("/tables/{tableId:guid}/orders").RequireAuthorization("Waiters").WithTags("Table orders");
         operations.MapGet("", GetTableOrdersAsync).WithName("GetTableOrders").WithApiErrorResponses()
@@ -166,6 +178,30 @@ public static class TableEndpointExtensions
 
     private static async Task<IResult> CancelTableOrdersAsync(Guid tableId, ITableService tables, CancellationToken ct) =>
         Results.Ok(await tables.CancelTableOrdersAsync(tableId, ct));
+
+    private static async Task<IResult> GetParticipantAccountAsync(Guid sessionId,
+        [FromHeader(Name = "X-Table-Participant-Token")] string? participantToken, ITableService tables, CancellationToken ct)
+    {
+        var result = await tables.GetParticipantAccountAsync(sessionId, ParticipantToken(participantToken), ct);
+        return result is null ? Results.NotFound() : Results.Ok(result);
+    }
+
+    private static async Task<IResult> RequestAccountCloseAsync(Guid sessionId,
+        [FromHeader(Name = "X-Table-Participant-Token")] string? participantToken, ITableService tables, CancellationToken ct) =>
+        Results.Ok(await tables.RequestAccountCloseAsync(sessionId, ParticipantToken(participantToken), ct));
+
+    private static async Task<IResult> GetAccountCloseRequestsAsync(ITableService tables, CancellationToken ct) =>
+        Results.Ok(await tables.GetAccountCloseRequestsAsync(ct));
+
+    private static async Task<IResult> GetWaiterAccountAsync(Guid tableId, ITableService tables, CancellationToken ct) =>
+        Results.Ok(await tables.GetWaiterAccountAsync(tableId, ct));
+
+    private static async Task<IResult> CloseAccountAsync(Guid tableId, ClaimsPrincipal user, ITableService tables, CancellationToken ct)
+    {
+        if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            throw new ApiException(401, "Authentication required.");
+        return Results.Ok(await tables.CloseAccountAsync(tableId, userId, ct));
+    }
 
     private static TableFilters ParseFilters(string? active, string? from, string? to)
     {

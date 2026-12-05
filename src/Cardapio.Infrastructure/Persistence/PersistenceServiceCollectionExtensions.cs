@@ -1,3 +1,10 @@
+using Cardapio.Application.Identity;
+using Cardapio.Application.Menu;
+using Cardapio.Application.Orders;
+using Cardapio.Application.Tables;
+using Cardapio.Infrastructure.Menu;
+using Cardapio.Infrastructure.Orders;
+using Cardapio.Infrastructure.Tables;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,11 +15,28 @@ public static class PersistenceServiceCollectionExtensions
     public static IServiceCollection AddCardapioPersistence(
         this IServiceCollection services,
         string connectionString)
+        => services.AddCardapioPersistence(PersistenceProvider.SqlServer, connectionString);
+
+    public static IServiceCollection AddCardapioPersistence(
+        this IServiceCollection services,
+        PersistenceProvider provider,
+        string connectionString)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-        services.AddDbContext<CardapioDbContext>(options => options.UseSqlServer(connectionString));
+        if (provider != PersistenceProvider.SqlServer)
+        {
+            throw new ArgumentOutOfRangeException(nameof(provider));
+        }
+
+        services.AddDbContext<CardapioDbContext>(options => options.UseSqlServer(
+            connectionString,
+            sqlServer => sqlServer.MigrationsAssembly(typeof(CardapioDbContext).Assembly.GetName().Name)));
+        services.AddScoped<IIdentityStore, IdentityStore>();
+        services.AddScoped<IMenuRepository, MenuRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<ITableRepository, TableRepository>();
         return services;
     }
 }

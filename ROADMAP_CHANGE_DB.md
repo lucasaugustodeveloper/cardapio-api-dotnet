@@ -82,13 +82,15 @@ Evidências e garantias: [`docs/FASE_3_CHANGE_DB.md`](docs/FASE_3_CHANGE_DB.md).
 
 ## Fase 4 — Preparar a escolha de provider
 
-- [ ] Definir um identificador explícito de provider na configuração, com SQL Server como valor padrão enquanto for o único implementado. Validar valor desconhecido com falha de startup sem revelar connection string.
-- [ ] Fazer o registro de serviços escolher o conjunto completo do provider: contexto, repositórios, mapeamentos, tratamento de erros e migrations. Evitar misturar repositórios de bancos diferentes no mesmo processo.
-- [ ] Definir projetos/pastas separados para providers quando o segundo for adicionado; cada um mantém suas próprias migrations e snapshot de modelo.
-- [ ] Definir procedimento de deployment: selecionar provider, preparar banco vazio ou migrado, aplicar somente suas migrations, verificar schema e só então iniciar a API.
-- [ ] Atualizar configuração de exemplo e documentação apenas quando a seleção existir de fato; não versionar `.env` nem segredos.
+- [x] Definir um identificador explícito de provider na configuração, com SQL Server como valor padrão enquanto for o único implementado. Validar valor desconhecido com falha de startup sem revelar connection string.
+- [x] Fazer o registro de serviços escolher o conjunto completo do provider: contexto, repositórios, mapeamentos, tratamento de erros e migrations. Evitar misturar repositórios de bancos diferentes no mesmo processo.
+- [x] Definir projetos/pastas separados para providers quando o segundo for adicionado; cada um mantém suas próprias migrations e snapshot de modelo.
+- [x] Definir procedimento de deployment: selecionar provider, preparar banco vazio ou migrado, aplicar somente suas migrations, verificar schema e só então iniciar a API.
+- [x] Atualizar configuração de exemplo e documentação apenas quando a seleção existir de fato; não versionar `.env` nem segredos.
 
 **Aceite:** a composição identifica claramente o provider e falha cedo em configuração inválida. A instalação SQL Server existente continua funcionando sem alteração no contrato HTTP.
+
+Implementação e evidências: [`docs/FASE_4_CHANGE_DB.md`](docs/FASE_4_CHANGE_DB.md). `SqlServer` é o único provider implementado; a Fase 5 depende da escolha do segundo banco.
 
 ## Fase 5 — Implementar e provar o segundo banco
 

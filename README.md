@@ -19,6 +19,8 @@ docker compose up -d sqlserver
 
 O arquivo `.env` é local e ignorado pelo Git. O SQL Server fica disponível em `localhost:1433`. A persistência usa EF Core 10; migrations ficam em `src/Cardapio.Infrastructure/Persistence/Migrations` e não são aplicadas automaticamente no startup da API.
 
+`Persistence__Provider` seleciona o provider de persistência. O único valor suportado é `SqlServer`, que também é o padrão quando a opção é omitida. Qualquer outro valor impede a inicialização antes de abrir conexão; a mensagem de erro identifica `Persistence:Provider` sem mostrar a connection string. O registro do SQL Server reúne o contexto EF, os repositórios de identidade, cardápio, pedidos e mesas, os mapeamentos e suas migrations. A classificação de erros SQL Server permanece nesses repositórios e em `SqlServerWriteErrorClassifier`.
+
 Para aplicar as migrations localmente, instale a ferramenta compatível e atualize o banco configurado em `ConnectionStrings__Default`:
 
 ```bash
@@ -28,7 +30,14 @@ dotnet ef database update \
   --startup-project src/Cardapio.Api
 ```
 
-Em produção, execute o mesmo `dotnet ef database update` como etapa de release, apontando `ConnectionStrings__Default` para o banco de produção, e só então inicie a nova versão da API. O startup da aplicação não aplica migrations automaticamente. Não use `ConnectionStrings:Test` nessa etapa.
+Em produção, execute este procedimento de release:
+
+1. Configure `Persistence__Provider=SqlServer` (ou omita a opção), `ConnectionStrings__Default` e `JWT_SECRET` no gerenciador de segredos do ambiente. Confirme que a conexão aponta para o banco de destino, nunca para `ConnectionStrings:Test`.
+2. Prepare um banco SQL Server vazio ou já migrado e confirme o estado anterior de `__EFMigrationsHistory` e do schema. Planeje backup e janela de alteração conforme a operação do ambiente.
+3. Aplique somente as migrations do projeto `Cardapio.Infrastructure` com o comando acima. Confira `dotnet ef migrations list --project src/Cardapio.Infrastructure --startup-project src/Cardapio.Api` e valide no banco as tabelas, índices, constraints e a migration registrada em `__EFMigrationsHistory`.
+4. Inicie a API somente após essa verificação. O startup normal não aplica migrations automaticamente.
+
+Adicionar outro banco exige um provider e um conjunto próprio de repositórios, mapeamentos, tratamento de erros, migrations e snapshot, com testes de contrato em banco dedicado antes de oferecer seu identificador na configuração. A seleção não migra dados entre bancos.
 
 `appsettings.Development.json` mantém `ConnectionStrings:Default` para o banco local e `ConnectionStrings:Test` para o banco dedicado `CardapioTests`. A factory dos testes de integração usa a conexão `Test` como `Default` no host de teste. A migration inicial já foi aplicada nesse banco. Nunca use o banco local principal para migrations ou fixtures de teste.
 

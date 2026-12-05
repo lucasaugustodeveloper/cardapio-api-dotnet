@@ -12,9 +12,6 @@ using Cardapio.Application.Security;
 using Cardapio.Application.Time;
 using Cardapio.Application.Tables;
 using Cardapio.Infrastructure.Persistence;
-using Cardapio.Infrastructure.Menu;
-using Cardapio.Infrastructure.Orders;
-using Cardapio.Infrastructure.Tables;
 using Cardapio.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -56,13 +53,9 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1"
     }));
 builder.Services.AddSingleton(runtimeSettings);
-builder.Services.AddCardapioPersistence(builder.Configuration.GetConnectionString("Default")!);
-builder.Services.AddScoped<IIdentityStore, IdentityStore>();
-builder.Services.AddScoped<IMenuRepository, MenuRepository>();
+builder.Services.AddCardapioPersistence(runtimeSettings.PersistenceProvider, builder.Configuration.GetConnectionString("Default")!);
 builder.Services.AddScoped<IMenuService, MenuService>();
-builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
-builder.Services.AddScoped<ITableRepository, TableRepository>();
 builder.Services.AddScoped<ITableService, TableService>();
 builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
 builder.Services.AddSingleton<IClock, Cardapio.Infrastructure.Time.SystemClock>();

@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using Cardapio.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 
 namespace Cardapio.Api.Configuration;
@@ -10,6 +11,8 @@ public sealed record ApiRuntimeSettings(
     IReadOnlyList<string> CorsOrigins,
     string AuthCookieSameSite)
 {
+    public PersistenceProvider PersistenceProvider { get; init; } = PersistenceProvider.SqlServer;
+
     public bool IsProduction => EnvironmentName.Equals("Production", StringComparison.OrdinalIgnoreCase);
 
     public bool IsDevelopment => EnvironmentName.Equals("Development", StringComparison.OrdinalIgnoreCase);
@@ -23,9 +26,20 @@ public sealed record ApiRuntimeSettings(
         var port = ParsePort(configuration["PORT"]);
         var corsOrigins = ParseCorsOrigins(configuration["CORS_ORIGINS"], environmentName);
         var sameSite = ParseSameSite(configuration, environmentName);
+        var provider = ParsePersistenceProvider(configuration["Persistence:Provider"]);
 
-        return new ApiRuntimeSettings(environmentName, port, corsOrigins, sameSite);
+        return new ApiRuntimeSettings(environmentName, port, corsOrigins, sameSite)
+        {
+            PersistenceProvider = provider
+        };
     }
+
+    private static PersistenceProvider ParsePersistenceProvider(string? value) => value switch
+    {
+        null => PersistenceProvider.SqlServer,
+        _ when value.Equals("SqlServer", StringComparison.OrdinalIgnoreCase) => PersistenceProvider.SqlServer,
+        _ => throw new ApiConfigurationException("Persistence:Provider")
+    };
 
     private static void ValidateConnectionString(string? value)
     {

@@ -62,6 +62,7 @@ builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 builder.Services.AddScoped<IMenuService, MenuService>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<ITableRepository, TableRepository>();
 builder.Services.AddScoped<ITableService, TableService>();
 builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();
 builder.Services.AddSingleton<IClock, Cardapio.Infrastructure.Time.SystemClock>();

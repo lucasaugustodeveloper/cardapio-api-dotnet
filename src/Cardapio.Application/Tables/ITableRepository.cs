@@ -58,7 +58,7 @@ public sealed record PersistedTable(Guid Id, string Label);
 /// <summary>Join result without the participant credential; the application attaches its newly issued token.</summary>
 public sealed record PersistedTableJoin(Guid SessionId, Guid ParticipantId, int Revision);
 
-public sealed record TableBasketMutationResult(TableSessionView Session, Guid? ItemId);
+public sealed record TableBasketMutationResult(TableSessionView? Session, Guid? ItemId);
 
 public enum TableOrderSubmissionStatus { Applied, NotFound, Conflict, UnavailableProducts, TotalOutOfRange }
 
@@ -98,4 +98,28 @@ public enum TableOrderBatchAction
 {
     SendToKitchen,
     Cancel
+}
+
+/// <summary>Provider-independent reason for an expected table persistence failure.</summary>
+public enum TablePersistenceFailure
+{
+    NoActiveAccount,
+    AccountNotAcceptingParticipants,
+    NoActiveSession,
+    SessionNotFound,
+    ParticipantNotFound,
+    AccountNotOpen,
+    BasketEmpty,
+    ProductUnavailable,
+    StaleRevision,
+    AccountAlreadyClosed,
+    ActiveBasketsNotEmpty,
+    TotalOutOfRange,
+    ParticipantTotalOutOfRange,
+    BatchConflict
+}
+
+public sealed class TablePersistenceException(TablePersistenceFailure failure) : Exception
+{
+    public TablePersistenceFailure Failure { get; } = failure;
 }

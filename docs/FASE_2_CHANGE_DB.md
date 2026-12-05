@@ -16,6 +16,12 @@ Os testes novos em `MenuApplicationServiceTests` foram escritos antes da migraç
 
 Os testes novos em `OrderApplicationServiceTests` foram escritos antes da migração. A primeira execução falhou porque `OrderService` ainda não existia na aplicação. Após a implementação, 12 casos unitários passaram. Os 14 testes HTTP existentes de `OrdersContractTests` também passaram, incluindo snapshots, tracking, permissões, transições, concorrência e resumos. A solução compilou sem erros ou warnings, e a suíte completa passou com 233 testes. A verificação de formato dos arquivos alterados passou; a verificação global ainda aponta apenas o whitespace preexistente em `AuthTeamContractTests.cs:227`. Nenhum teste existente foi alterado.
 
-## Pendente
+## Mesas, sessões e contas
 
-Mesas, sessões e contas ainda usam `TableService` na infraestrutura diretamente. A Fase 2 não está concluída. As caixas do roadmap permanecem abertas até a migração e verificação desse fluxo.
+`TableService` agora fica em `Cardapio.Application`. Ele emite os tokens QR, de participante e de tracking, passa apenas seus hashes ao repositório, prepara nomes e observações, fornece o horário das escritas e traduz os resultados de persistência para os erros existentes. `TableRepository` implementa `ITableRepository` no SQL Server com o `CardapioDbContext` atual. Entrada, revisão e mutação de cesta, envio de pedido, ações em lote, solicitação de fechamento e fechamento da conta mantêm suas fronteiras transacionais. O repositório mantém os locks SQL Server e não recebe tokens em claro. A exclusão lógica da mesa revoga o QR com um hash SHA-256 aleatório. Os endpoints continuam usando `ITableService`; `Program.cs` registra serviço e repositório como scoped.
+
+Os seis testes novos em `TableApplicationServiceTests` foram escritos antes da migração; a primeira execução falhou pela ausência de `TableService` na aplicação. Após a implementação, os seis passaram. Os cinco testes HTTP de `TablesContractTests` e os cinco de `TableOrdersContractTests` passaram sem alteração dos testes existentes. Eles cobrem token QR, entrada concorrente, isolamento de participante, revisão `If-Match`, snapshots, envio e lote atômicos, total agregado versus pedidos visíveis e fechamento concorrente. O build completo passou em sete projetos sem erros ou warnings; a suíte completa passou com 239 testes. A verificação de formato dos arquivos alterados passou. A verificação global ainda aponta o whitespace preexistente em `AuthTeamContractTests.cs:227`.
+
+## Resultado
+
+Os quatro fluxos da Fase 2 usam serviços em `Cardapio.Application` e fronteiras de persistência implementadas em `Cardapio.Infrastructure`. Os endpoints dependem apenas das interfaces de serviço. A Fase 2 está concluída para SQL Server; a implementação de outro provider pertence às fases seguintes.

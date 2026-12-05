@@ -56,17 +56,17 @@ Decisões e evidências desta fase: [`docs/FASE_1_CHANGE_DB.md`](docs/FASE_1_CHA
 
 Ordem sugerida: identidade existente → cardápio → pedidos avulsos → mesas, sessões e contas. Em cada fluxo:
 
-- [ ] Colocar a orquestração e as regras do caso de uso em `Cardapio.Application`, mantendo as interfaces de serviço consumidas pelos endpoints.
-- [ ] Implementar o repositório SQL Server em `Cardapio.Infrastructure` usando o `CardapioDbContext` atual.
-- [ ] Ajustar a injeção de dependência em `src/Cardapio.Api/Program.cs` para ligar serviço de aplicação e repositório SQL Server no mesmo escopo por requisição.
-- [ ] Preservar formato JSON, permissões, visibilidade, status HTTP, mensagens/códigos de erro documentados e comportamento de tokens.
-- [ ] Executar testes unitários e HTTP do fluxo antes de iniciar o seguinte; comparar os resultados com a linha de base.
+- [x] Colocar a orquestração e as regras do caso de uso em `Cardapio.Application`, mantendo as interfaces de serviço consumidas pelos endpoints.
+- [x] Implementar o repositório SQL Server em `Cardapio.Infrastructure` usando o `CardapioDbContext` atual.
+- [x] Ajustar a injeção de dependência em `src/Cardapio.Api/Program.cs` para ligar serviço de aplicação e repositório SQL Server no mesmo escopo por requisição.
+- [x] Preservar formato JSON, permissões, visibilidade, status HTTP, mensagens/códigos de erro documentados e comportamento de tokens.
+- [x] Executar testes unitários e HTTP do fluxo antes de iniciar o seguinte; comparar os resultados com a linha de base.
 
 No cardápio, validar busca sem distinção de caixa, exclusão lógica e visibilidade pública. Em pedidos, validar snapshots, tracking e atualização condicionada ao estado anterior. Em mesas/contas, validar revisão `If-Match`, isolamento de participante, total da conta e a diferença entre pedidos somados e pedidos visíveis.
 
 **Aceite:** endpoints não conhecem repositórios concretos; casos de uso não conhecem `CardapioDbContext`; testes existentes continuam passando após cada migração de fluxo.
 
-Progresso por fluxo: identidade já usava `IIdentityStore` e continua ligada ao serviço de aplicação; cardápio migrou para `IMenuRepository`; pedidos avulsos e operação migraram para `IOrderRepository`, ambos com implementação SQL Server e serviço em `Cardapio.Application`. Mesas/contas continuam pendentes. Evidências em [`docs/FASE_2_CHANGE_DB.md`](docs/FASE_2_CHANGE_DB.md). As caixas desta fase permanecem abertas até a migração de todos os fluxos.
+Fase concluída por fluxo: identidade já usava `IIdentityStore`; cardápio usa `IMenuRepository`; pedidos avulsos e operação usam `IOrderRepository`; mesas, sessões e contas usam `ITableRepository`. Os serviços de aplicação e repositórios SQL Server são registrados no mesmo escopo. Evidências em [`docs/FASE_2_CHANGE_DB.md`](docs/FASE_2_CHANGE_DB.md).
 
 ## Fase 3 — Conter os detalhes do SQL Server
 

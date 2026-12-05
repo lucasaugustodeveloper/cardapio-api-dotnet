@@ -1,21 +1,20 @@
 using System.Data;
-using Cardapio.Application.Security;
+using System.Security.Cryptography;
 using Cardapio.Application.Orders;
 using Cardapio.Application.Tables;
-using Cardapio.Application.Time;
+using Cardapio.Application.Persistence;
 using Cardapio.Domain;
 using Cardapio.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cardapio.Infrastructure.Tables;
 
-public sealed class TableService(CardapioDbContext database, IOpaqueTokenService tokens, IClock clock) : ITableService
+public sealed class TableRepository(CardapioDbContext database) : ITableRepository
 {
-    public async Task<string?> ResolveAsync(string token, CancellationToken cancellationToken)
+    public async Task<string?> ResolveAsync(string qrTokenHash, CancellationToken cancellationToken)
     {
-        var hash = tokens.Hash(token);
         return await database.DiningTables.AsNoTracking()
-            .Where(table => table.QrTokenHash == hash && table.IsActive && table.DeletedAt == null)
+            .Where(table => table.QrTokenHash == qrTokenHash && table.IsActive && table.DeletedAt == null)
             .Select(table => table.Label).SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -39,62 +38,60 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
             .OrderBy(row => row.Label, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    public async Task<CreatedTable> CreateAsync(NewTable request, CancellationToken cancellationToken)
+    public async Task<PersistedTable> CreateAsync(NewTable request, string qrTokenHash, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var token = tokens.Generate();
         var table = new DiningTable
         {
-            Label = request.Label.Trim(),
-            QrTokenHash = tokens.Hash(token),
-            CreatedAt = clock.UtcNow
+            Label = request.Label,
+            QrTokenHash = qrTokenHash,
+            CreatedAt = now
         };
         database.DiningTables.Add(table);
         await database.SaveChangesAsync(cancellationToken);
-        return Created(table, token);
+        return Persisted(table);
     }
 
-    public async Task<bool> DeactivateAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<bool> DeactivateAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var table = await database.DiningTables.SingleOrDefaultAsync(row => row.Id == id && row.DeletedAt == null, cancellationToken);
         if (table is null) return false;
         table.IsActive = false;
-        table.UpdatedAt = clock.UtcNow;
+        table.UpdatedAt = now;
         await database.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public async Task<CreatedTable?> RotateQrTokenAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<PersistedTable?> RotateQrTokenAsync(Guid id, string qrTokenHash, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var table = await database.DiningTables.SingleOrDefaultAsync(row => row.Id == id && row.DeletedAt == null, cancellationToken);
         if (table is null) return null;
-        var token = tokens.Generate();
-        table.QrTokenHash = tokens.Hash(token);
-        table.UpdatedAt = clock.UtcNow;
+        table.QrTokenHash = qrTokenHash;
+        table.UpdatedAt = now;
         await database.SaveChangesAsync(cancellationToken);
-        return Created(table, token);
+        return Persisted(table);
     }
 
-    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var table = await database.DiningTables.SingleOrDefaultAsync(row => row.Id == id && row.DeletedAt == null, cancellationToken);
         if (table is null) return false;
         table.IsActive = false;
-        table.DeletedAt = clock.UtcNow;
-        table.UpdatedAt = clock.UtcNow;
-        table.QrTokenHash = tokens.Hash(tokens.Generate());
+        table.DeletedAt = now;
+        table.UpdatedAt = now;
+        table.QrTokenHash = Convert.ToHexString(SHA256.HashData(RandomNumberGenerator.GetBytes(32)));
         await database.SaveChangesAsync(cancellationToken);
         return true;
     }
 
-    public async Task<JoinedTableSession?> JoinAsync(TableSessionJoin request, CancellationToken cancellationToken)
+    public async Task<PersistenceWrite<PersistedTableJoin>> JoinParticipantAndOpenSessionAsync(
+        string qrTokenHash, string participantName, string participantTokenHash, DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var tableHash = tokens.Hash(request.TableToken);
-        var table = await database.DiningTables.FromSqlInterpolated($"SELECT * FROM [DiningTables] WITH (UPDLOCK, HOLDLOCK) WHERE [QrTokenHash] = {tableHash} AND [IsActive] = 1 AND [DeletedAt] IS NULL")
+        var table = await database.DiningTables.FromSqlInterpolated($"SELECT * FROM [DiningTables] WITH (UPDLOCK, HOLDLOCK) WHERE [QrTokenHash] = {qrTokenHash} AND [IsActive] = 1 AND [DeletedAt] IS NULL")
             .SingleOrDefaultAsync(cancellationToken);
-        if (table is null) return null;
+        if (table is null) return new PersistenceWrite<PersistedTableJoin>(PersistenceWriteResult.NotFound);
 
-        var now = clock.UtcNow;
         var account = await database.TableAccounts.SingleOrDefaultAsync(row => row.DiningTableId == table.Id
             && row.Status != TableAccountStatus.Closed, cancellationToken);
         TableOrderSession session;
@@ -107,17 +104,16 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         }
         else
         {
-            if (account.Status != TableAccountStatus.Open) throw new TableOperationException(409, "The table account is not accepting participants.");
+            if (account.Status != TableAccountStatus.Open) throw new TablePersistenceException(TablePersistenceFailure.AccountNotAcceptingParticipants);
             session = await database.TableOrderSessions.SingleOrDefaultAsync(row => row.TableAccountId == account.Id && row.IsActive, cancellationToken)
-                ?? throw new TableOperationException(409, "The table has no active order session.");
+                ?? throw new TablePersistenceException(TablePersistenceFailure.NoActiveSession);
         }
 
-        var participantToken = tokens.Generate();
         var participant = new TableOrderParticipant
         {
             Session = session,
-            Name = request.Name.Trim(),
-            TokenHash = tokens.Hash(participantToken),
+            Name = participantName,
+            TokenHash = participantTokenHash,
             JoinedAt = now,
             IsActive = true
         };
@@ -125,44 +121,44 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         session.Revision++;
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new JoinedTableSession(session.Id, participant.Id, participantToken, session.Revision);
+        return new PersistenceWrite<PersistedTableJoin>(PersistenceWriteResult.Applied,
+            new PersistedTableJoin(session.Id, participant.Id, session.Revision));
     }
 
-    public async Task<TableSessionView?> GetSessionAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken)
+    public async Task<TableSessionView?> GetSessionAsync(Guid sessionId, string participantTokenHash, CancellationToken cancellationToken)
     {
-        var participant = await FindParticipantAsync(sessionId, participantToken, cancellationToken);
+        var participant = await FindParticipantAsync(sessionId, participantTokenHash, cancellationToken);
         if (participant is null) return null;
         return await BuildSessionViewAsync(sessionId, cancellationToken);
     }
 
-    public async Task<TableOrderView> SubmitOrderAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken)
+    public async Task<TableOrderSubmissionWrite> SubmitBasketAsOrderAsync(TableOrderSubmission submission,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var session = await database.TableOrderSessions
-            .FromSqlInterpolated($"SELECT * FROM [TableOrderSessions] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {sessionId} AND [IsActive] = 1")
+            .FromSqlInterpolated($"SELECT * FROM [TableOrderSessions] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {submission.SessionId} AND [IsActive] = 1")
             .Include(row => row.TableAccount).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new TableOperationException(404, "Session not found.");
-        var participant = await FindParticipantAsync(sessionId, participantToken, cancellationToken)
-            ?? throw new TableOperationException(404, "Participant or session not found.");
+            ?? throw new TablePersistenceException(TablePersistenceFailure.SessionNotFound);
+        var participant = await FindParticipantAsync(submission.SessionId, submission.ParticipantTokenHash, cancellationToken)
+            ?? throw new TablePersistenceException(TablePersistenceFailure.ParticipantNotFound);
         await database.TableAccounts
             .FromSqlInterpolated($"SELECT * FROM [TableAccounts] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {session.TableAccountId}")
             .SingleAsync(cancellationToken);
         if (session.TableAccount.Status != TableAccountStatus.Open)
-            throw new TableOperationException(409, "The table account is not open.");
+            throw new TablePersistenceException(TablePersistenceFailure.AccountNotOpen);
 
         var basket = await database.TableOrderItems.Include(row => row.Product)
             .Where(row => row.ParticipantId == participant.Id).OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
-        if (basket.Length == 0) throw new TableOperationException(409, "The participant basket is empty.");
+        if (basket.Length == 0) throw new TablePersistenceException(TablePersistenceFailure.BasketEmpty);
         if (basket.Any(row => !row.Product.Available || row.Product.DeletedAt is not null))
-            throw new TableOperationException(409, "A basket product is no longer available.");
+            return new TableOrderSubmissionWrite(TableOrderSubmissionStatus.UnavailableProducts);
         var prices = basket.Select(row => PriceCents.TryCreate(row.Product.PriceCents, out var price)
             ? new OrderLinePriceInput(price, row.Quantity)
-            : throw new TableOperationException(422, "Order total is outside the supported range.")).ToArray();
+            : default).ToArray();
         if (!OrderPricing.TryCalculate(prices, out var totals))
-            throw new TableOperationException(422, "Order total is outside the supported range.");
+            return new TableOrderSubmissionWrite(TableOrderSubmissionStatus.TotalOutOfRange);
 
-        var now = clock.UtcNow;
-        var trackingToken = tokens.Generate();
         var order = new Order
         {
             CustomerName = participant.Name,
@@ -173,8 +169,8 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
             Status = OrderStatus.PendingWaitress,
             SubtotalCents = totals.SubtotalCents,
             TotalCents = totals.TotalCents,
-            TrackingTokenHash = tokens.Hash(trackingToken),
-            CreatedAt = now
+            TrackingTokenHash = submission.TrackingTokenHash,
+            CreatedAt = submission.SubmittedAt
         };
         for (var index = 0; index < basket.Length; index++)
         {
@@ -198,7 +194,7 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         session.Revision++;
         await database.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return ToTableOrderView(order, trackingToken);
+        return new TableOrderSubmissionWrite(TableOrderSubmissionStatus.Applied, ToTableOrderView(order));
     }
 
     public async Task<TableOrdersView> GetTableOrdersAsync(Guid tableId, CancellationToken cancellationToken)
@@ -206,7 +202,7 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         var accountId = await database.TableAccounts.AsNoTracking()
             .Where(row => row.DiningTableId == tableId && row.Status != TableAccountStatus.Closed)
             .Select(row => (Guid?)row.Id).SingleOrDefaultAsync(cancellationToken);
-        if (accountId is null) throw new TableOperationException(404, "No active table account was found.");
+        if (accountId is null) throw new TablePersistenceException(TablePersistenceFailure.NoActiveAccount);
         var orders = await database.Orders.AsNoTracking().Include(row => row.Items)
             .Where(row => row.TableAccountId == accountId && row.Status != OrderStatus.Cancelled)
             .OrderBy(row => row.CreatedAt).ThenBy(row => row.Id).ToArrayAsync(cancellationToken);
@@ -214,79 +210,70 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         return new TableOrdersView(views, views.Sum(order => (long)order.TotalCents));
     }
 
-    public async Task<TableBatchResult> SendTableOrdersToKitchenAsync(Guid tableId, Guid userId, string role, CancellationToken cancellationToken)
-    {
-        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var account = await LockActiveAccountAsync(tableId, cancellationToken);
-        var orders = await database.Orders.Where(row => row.TableAccountId == account.Id && row.Status == OrderStatus.PendingWaitress)
-            .OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
-        var now = clock.UtcNow;
-        var approverRole = Enum.TryParse<UserRole>(role, true, out var parsedRole) ? parsedRole : UserRole.Waiter;
-        foreach (var order in orders)
-        {
-            var updated = await database.Orders.Where(row => row.Id == order.Id && row.Status == OrderStatus.PendingWaitress)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OrderStatus.SentToKitchen)
-                    .SetProperty(row => row.ApprovedByUserId, userId)
-                    .SetProperty(row => row.ApprovedByRole, approverRole)
-                    .SetProperty(row => row.ApprovedAt, now), cancellationToken);
-            if (updated != 1) throw new TableOperationException(409, "A table order changed during the batch operation.");
-        }
-        await transaction.CommitAsync(cancellationToken);
-        return new TableBatchResult(orders.Length);
-    }
-
-    public async Task<TableBatchResult> CancelTableOrdersAsync(Guid tableId, CancellationToken cancellationToken)
+    public async Task<PersistenceWrite<TableBatchResult>> ExecuteTableOrderBatchAsync(
+        Guid tableId, TableOrderBatchAction action, Guid? userId, UserRole? role, DateTimeOffset changedAt,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var account = await LockActiveAccountAsync(tableId, cancellationToken);
         var orders = await database.Orders.Where(row => row.TableAccountId == account.Id
-            && (row.Status == OrderStatus.PendingWaitress || row.Status == OrderStatus.SentToKitchen))
+                && (row.Status == OrderStatus.PendingWaitress
+                    || (action == TableOrderBatchAction.Cancel && row.Status == OrderStatus.SentToKitchen)))
             .OrderBy(row => row.Id).ToArrayAsync(cancellationToken);
-        var now = clock.UtcNow;
         foreach (var order in orders)
         {
-            var priorStatus = order.Status;
-            var updated = await database.Orders.Where(row => row.Id == order.Id && row.Status == priorStatus)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OrderStatus.Cancelled)
-                    .SetProperty(row => row.CancelledAt, now), cancellationToken);
-            if (updated != 1) throw new TableOperationException(409, "A table order changed during the batch operation.");
+            var query = database.Orders.Where(row => row.Id == order.Id && row.Status == order.Status);
+            var updated = action switch
+            {
+                TableOrderBatchAction.SendToKitchen when userId.HasValue && role.HasValue =>
+                    await query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OrderStatus.SentToKitchen)
+                        .SetProperty(row => row.ApprovedByUserId, userId.Value)
+                        .SetProperty(row => row.ApprovedByRole, role.Value)
+                        .SetProperty(row => row.ApprovedAt, changedAt), cancellationToken),
+                TableOrderBatchAction.Cancel =>
+                    await query.ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OrderStatus.Cancelled)
+                        .SetProperty(row => row.CancelledAt, changedAt), cancellationToken),
+                _ => throw new ArgumentException("Invalid batch actor or action.", nameof(action))
+            };
+            if (updated != 1) throw new TablePersistenceException(TablePersistenceFailure.BatchConflict);
         }
         await transaction.CommitAsync(cancellationToken);
-        return new TableBatchResult(orders.Length);
+        return new PersistenceWrite<TableBatchResult>(PersistenceWriteResult.Applied, new TableBatchResult(orders.Length));
     }
 
-    public async Task<TableAccountView?> GetParticipantAccountAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken)
+    public async Task<TableAccountView?> GetParticipantAccountAsync(Guid sessionId, string participantTokenHash, CancellationToken cancellationToken)
     {
-        if (await FindParticipantAsync(sessionId, participantToken, cancellationToken) is null) return null;
+        if (await FindParticipantAsync(sessionId, participantTokenHash, cancellationToken) is null) return null;
         var session = await database.TableOrderSessions.AsNoTracking().SingleOrDefaultAsync(row => row.Id == sessionId, cancellationToken)
-            ?? throw new TableOperationException(404, "Session not found.");
+            ?? throw new TablePersistenceException(TablePersistenceFailure.SessionNotFound);
         var account = await database.TableAccounts.AsNoTracking().SingleAsync(row => row.Id == session.TableAccountId, cancellationToken);
         return await BuildAccountViewAsync(account.Id, false, cancellationToken);
     }
 
-    public async Task<TableAccountView> RequestAccountCloseAsync(Guid sessionId, string participantToken, CancellationToken cancellationToken)
+    public async Task<PersistenceWrite<TableAccountView>> RequestAccountCloseAsync(
+        Guid sessionId, string participantTokenHash, DateTimeOffset requestedAt, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var session = await database.TableOrderSessions
             .FromSqlInterpolated($"SELECT * FROM [TableOrderSessions] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {sessionId}")
             .Include(row => row.TableAccount).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new TableOperationException(404, "Session not found.");
-        if (await FindParticipantAsync(sessionId, participantToken, cancellationToken) is null)
-            throw new TableOperationException(404, "Participant or session not found.");
+            ?? throw new TablePersistenceException(TablePersistenceFailure.SessionNotFound);
+        if (await FindParticipantAsync(sessionId, participantTokenHash, cancellationToken) is null)
+            throw new TablePersistenceException(TablePersistenceFailure.ParticipantNotFound);
         var account = session.TableAccount;
-        if (account.Status == TableAccountStatus.Closed) throw new TableOperationException(409, "The table account is already closed.");
+        if (account.Status == TableAccountStatus.Closed) throw new TablePersistenceException(TablePersistenceFailure.AccountAlreadyClosed);
         var hasBasketItems = await database.TableOrderItems.AnyAsync(item => item.Participant.SessionId == sessionId
             && item.Participant.IsActive, cancellationToken);
-        if (hasBasketItems) throw new TableOperationException(409, "Active participant baskets must be empty.");
+        if (hasBasketItems) throw new TablePersistenceException(TablePersistenceFailure.ActiveBasketsNotEmpty);
         if (account.Status == TableAccountStatus.Open)
         {
             account.Status = TableAccountStatus.CloseRequested;
-            account.CloseRequestedAt = clock.UtcNow;
+            account.CloseRequestedAt = requestedAt;
             await database.SaveChangesAsync(cancellationToken);
         }
         var result = await BuildAccountViewAsync(account.Id, false, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return result;
+        return new PersistenceWrite<TableAccountView>(PersistenceWriteResult.Applied, result);
     }
 
     public async Task<IReadOnlyList<TableAccountCloseRequestView>> GetAccountCloseRequestsAsync(CancellationToken cancellationToken)
@@ -303,15 +290,15 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         return result;
     }
 
-    public async Task<TableAccountView> GetWaiterAccountAsync(Guid tableId, CancellationToken cancellationToken)
+    public async Task<TableAccountView?> GetWaiterAccountAsync(Guid tableId, CancellationToken cancellationToken)
     {
         var account = await database.TableAccounts.AsNoTracking().Where(row => row.DiningTableId == tableId && row.Status != TableAccountStatus.Closed)
-            .Select(row => (Guid?)row.Id).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new TableOperationException(404, "No active table account was found.");
-        return await BuildAccountViewAsync(account, true, cancellationToken);
+            .Select(row => (Guid?)row.Id).SingleOrDefaultAsync(cancellationToken);
+        return account is null ? null : await BuildAccountViewAsync(account.Value, true, cancellationToken);
     }
 
-    public async Task<TableAccountView> CloseAccountAsync(Guid tableId, Guid userId, CancellationToken cancellationToken)
+    public async Task<AccountCloseWrite> CloseAccountAsync(Guid tableId, Guid userId,
+        DateTimeOffset closedAt, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         await database.TableOrderSessions
@@ -320,15 +307,15 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         var account = await database.TableAccounts
             .FromSqlInterpolated($"SELECT * FROM [TableAccounts] WITH (UPDLOCK, HOLDLOCK) WHERE [DiningTableId] = {tableId} AND [Status] IN (N'OPEN', N'CLOSE_REQUESTED')")
             .Include(row => row.Sessions).SingleOrDefaultAsync(cancellationToken)
-            ?? throw new TableOperationException(404, "No active table account was found.");
-        if (account.Status != TableAccountStatus.CloseRequested) throw new TableOperationException(409, "The table account has no close request.");
+            ?? throw new TablePersistenceException(TablePersistenceFailure.NoActiveAccount);
+        if (account.Status != TableAccountStatus.CloseRequested) return new AccountCloseWrite(AccountCloseStatus.Conflict);
         var total = await database.Orders.Where(row => row.TableAccountId == account.Id && row.Status != OrderStatus.Cancelled)
             .SumAsync(row => (long?)row.TotalCents, cancellationToken) ?? 0L;
         if (!AccountTotalJsonNumber.TryCreate(total, out _))
-            throw new TableOperationException(422, "Account total is outside the supported JSON range.");
+            return new AccountCloseWrite(AccountCloseStatus.TotalOutOfRange);
         account.Status = TableAccountStatus.Closed;
         account.FinalTotalCents = total;
-        account.ClosedAt = clock.UtcNow;
+        account.ClosedAt = closedAt;
         account.ClosedByUserId = userId;
         foreach (var session in account.Sessions.Where(row => row.IsActive))
         {
@@ -338,7 +325,7 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         await database.SaveChangesAsync(cancellationToken);
         var result = await BuildAccountViewAsync(account.Id, true, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return result;
+        return new AccountCloseWrite(AccountCloseStatus.Applied, result);
     }
 
     private async Task<TableAccountView> BuildAccountViewAsync(Guid accountId, bool includePeople, CancellationToken cancellationToken)
@@ -349,7 +336,7 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
             : await database.Orders.Where(row => row.TableAccountId == accountId && row.Status != OrderStatus.Cancelled)
                 .SumAsync(row => (long?)row.TotalCents, cancellationToken) ?? 0L;
         if (!AccountTotalJsonNumber.TryCreate(total, out _))
-            throw new TableOperationException(422, "Account total is outside the supported JSON range.");
+            throw new TablePersistenceException(TablePersistenceFailure.TotalOutOfRange);
         var visibleOrders = await database.Orders.AsNoTracking().Include(row => row.Items)
             .Where(row => row.TableAccountId == accountId
                 && row.Status != OrderStatus.Cancelled && row.ApprovedByRole == UserRole.Waiter)
@@ -366,93 +353,102 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
                 .Select(group => new TablePersonTotal(group.Key.ParticipantId, group.Key.Name, group.Sum(row => (long)row.TotalCents)))
                 .OrderBy(row => row.ParticipantName).ThenBy(row => row.ParticipantId).ToArray();
             if (people.Any(person => !AccountTotalJsonNumber.TryCreate(person.TotalCents, out _)))
-                throw new TableOperationException(422, "Participant total is outside the supported JSON range.");
+                throw new TablePersistenceException(TablePersistenceFailure.ParticipantTotalOutOfRange);
         }
         return new TableAccountView(accountId, AccountStatusName(account.Status), total, orders, people);
     }
 
-    public async Task<(TableSessionView View, Guid ItemId)> AddItemAsync(Guid sessionId, string participantToken, int expectedRevision, AddTableItem item, CancellationToken cancellationToken)
+    public async Task<PersistenceWrite<TableBasketMutationResult>> MutateBasketWithRevisionAsync(
+        TableBasketMutation mutation, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var (session, participant) = await GetWritableSessionAsync(sessionId, participantToken, expectedRevision, cancellationToken);
-        var product = await database.Products.SingleOrDefaultAsync(row => row.Id == item.ProductId && row.Available && row.DeletedAt == null, cancellationToken)
-            ?? throw new TableOperationException(409, "Product is unavailable.");
-        var basketItem = await database.TableOrderItems.SingleOrDefaultAsync(row => row.ParticipantId == participant.Id && row.ProductId == product.Id, cancellationToken);
-        if (basketItem is null)
+        var participant = await GetWritableParticipantAsync(mutation.SessionId, mutation.ParticipantTokenHash,
+            mutation.ExpectedRevision, cancellationToken);
+        Guid? itemId = null;
+        if (mutation.Kind == TableBasketMutationKind.AddOrUpdateItem)
         {
-            basketItem = new TableOrderItem { ParticipantId = participant.Id, ProductId = product.Id, Quantity = item.Quantity, Observation = item.Observation, UpdatedAt = clock.UtcNow };
-            database.TableOrderItems.Add(basketItem);
+            var product = await database.Products.SingleOrDefaultAsync(row => row.Id == mutation.ProductId
+                && row.Available && row.DeletedAt == null, cancellationToken)
+                ?? throw new TablePersistenceException(TablePersistenceFailure.ProductUnavailable);
+            var basketItem = await database.TableOrderItems.SingleOrDefaultAsync(row => row.ParticipantId == participant.Id
+                && row.ProductId == product.Id, cancellationToken);
+            if (basketItem is null)
+            {
+                basketItem = new TableOrderItem
+                {
+                    ParticipantId = participant.Id,
+                    ProductId = product.Id,
+                    Quantity = mutation.Quantity!.Value,
+                    Observation = mutation.Observation,
+                    UpdatedAt = mutation.ChangedAt
+                };
+                database.TableOrderItems.Add(basketItem);
+            }
+            else
+            {
+                basketItem.Quantity = mutation.Quantity!.Value;
+                basketItem.Observation = mutation.Observation;
+                basketItem.UpdatedAt = mutation.ChangedAt;
+            }
+            await database.SaveChangesAsync(cancellationToken);
+            itemId = basketItem.Id;
         }
-        else
+        else if (mutation.Kind == TableBasketMutationKind.UpdateParticipantObservation)
         {
-            basketItem.Quantity = item.Quantity;
-            basketItem.Observation = item.Observation;
-            basketItem.UpdatedAt = clock.UtcNow;
+            participant.Observation = mutation.Observation;
+            await database.SaveChangesAsync(cancellationToken);
         }
-        await database.SaveChangesAsync(cancellationToken);
+        else if (mutation.Kind == TableBasketMutationKind.DeleteItem)
+        {
+            var item = await database.TableOrderItems.SingleOrDefaultAsync(row => row.Id == mutation.ItemId
+                && row.ParticipantId == participant.Id, cancellationToken);
+            if (item is null) return new PersistenceWrite<TableBasketMutationResult>(PersistenceWriteResult.NotFound);
+            database.TableOrderItems.Remove(item);
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        else if (mutation.Kind == TableBasketMutationKind.Leave)
+        {
+            var items = await database.TableOrderItems.Where(row => row.ParticipantId == participant.Id)
+                .ToArrayAsync(cancellationToken);
+            database.TableOrderItems.RemoveRange(items);
+            participant.IsActive = false;
+            participant.LeftAt = mutation.ChangedAt;
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        else throw new ArgumentOutOfRangeException(nameof(mutation));
         await transaction.CommitAsync(cancellationToken);
-        return (await BuildSessionViewAsync(sessionId, cancellationToken), basketItem.Id);
+        var sessionView = mutation.Kind is TableBasketMutationKind.AddOrUpdateItem
+            or TableBasketMutationKind.UpdateParticipantObservation
+            ? await BuildSessionViewAsync(mutation.SessionId, cancellationToken) : null;
+        return new PersistenceWrite<TableBasketMutationResult>(PersistenceWriteResult.Applied,
+            new TableBasketMutationResult(sessionView, itemId));
     }
 
-    public async Task<TableSessionView?> UpdateObservationAsync(Guid sessionId, string participantToken, int expectedRevision, string? observation, CancellationToken cancellationToken)
-    {
-        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var (session, participant) = await GetWritableSessionAsync(sessionId, participantToken, expectedRevision, cancellationToken);
-        participant.Observation = string.IsNullOrEmpty(observation) ? null : observation;
-        await database.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return await BuildSessionViewAsync(sessionId, cancellationToken);
-    }
-
-    public async Task<bool> DeleteItemAsync(Guid sessionId, string participantToken, int expectedRevision, Guid itemId, CancellationToken cancellationToken)
-    {
-        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var (session, participant) = await GetWritableSessionAsync(sessionId, participantToken, expectedRevision, cancellationToken);
-        var item = await database.TableOrderItems.SingleOrDefaultAsync(row => row.Id == itemId && row.ParticipantId == participant.Id, cancellationToken);
-        if (item is null) return false;
-        database.TableOrderItems.Remove(item);
-        await database.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return true;
-    }
-
-    public async Task<bool> LeaveAsync(Guid sessionId, string participantToken, int expectedRevision, CancellationToken cancellationToken)
-    {
-        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var (session, participant) = await GetWritableSessionAsync(sessionId, participantToken, expectedRevision, cancellationToken);
-        var items = await database.TableOrderItems.Where(row => row.ParticipantId == participant.Id).ToArrayAsync(cancellationToken);
-        database.TableOrderItems.RemoveRange(items);
-        participant.IsActive = false;
-        participant.LeftAt = clock.UtcNow;
-        await database.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return true;
-    }
-
-    private async Task<(TableOrderSession Session, TableOrderParticipant Participant)> GetWritableSessionAsync(
-        Guid sessionId, string token, int expectedRevision, CancellationToken cancellationToken)
+    private async Task<TableOrderParticipant> GetWritableParticipantAsync(
+        Guid sessionId, string participantTokenHash, int expectedRevision, CancellationToken cancellationToken)
     {
         var updated = await database.TableOrderSessions.Where(row => row.Id == sessionId && row.IsActive && row.Revision == expectedRevision)
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Revision, expectedRevision + 1), cancellationToken);
         if (updated != 1)
         {
             var exists = await database.TableOrderSessions.AnyAsync(row => row.Id == sessionId && row.IsActive, cancellationToken);
-            throw new TableOperationException(exists ? 409 : 404, exists ? "Session revision is stale." : "Session not found.");
+            throw new TablePersistenceException(exists
+                ? TablePersistenceFailure.StaleRevision : TablePersistenceFailure.SessionNotFound);
         }
-        var participant = await FindParticipantAsync(sessionId, token, cancellationToken)
-            ?? throw new TableOperationException(404, "Participant or session not found.");
+        var participant = await FindParticipantAsync(sessionId, participantTokenHash, cancellationToken)
+            ?? throw new TablePersistenceException(TablePersistenceFailure.ParticipantNotFound);
         var session = await database.TableOrderSessions.Include(row => row.TableAccount)
             .SingleOrDefaultAsync(row => row.Id == sessionId && row.IsActive, cancellationToken)
-            ?? throw new TableOperationException(404, "Session not found.");
-        if (session.TableAccount.Status != TableAccountStatus.Open) throw new TableOperationException(409, "The table account is not open.");
-        return (session, participant);
+            ?? throw new TablePersistenceException(TablePersistenceFailure.SessionNotFound);
+        if (session.TableAccount.Status != TableAccountStatus.Open)
+            throw new TablePersistenceException(TablePersistenceFailure.AccountNotOpen);
+        return participant;
     }
 
-    private async Task<TableOrderParticipant?> FindParticipantAsync(Guid sessionId, string token, CancellationToken cancellationToken)
+    private async Task<TableOrderParticipant?> FindParticipantAsync(Guid sessionId, string participantTokenHash, CancellationToken cancellationToken)
     {
-        var hash = tokens.Hash(token);
         return await database.TableOrderParticipants.SingleOrDefaultAsync(row => row.SessionId == sessionId
-            && row.TokenHash == hash && row.IsActive, cancellationToken);
+            && row.TokenHash == participantTokenHash && row.IsActive, cancellationToken);
     }
 
     private async Task<TableSessionView> BuildSessionViewAsync(Guid sessionId, CancellationToken cancellationToken)
@@ -480,7 +476,7 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         await database.TableAccounts
             .FromSqlInterpolated($"SELECT * FROM [TableAccounts] WITH (UPDLOCK, HOLDLOCK) WHERE [DiningTableId] = {tableId} AND [Status] IN (N'OPEN', N'CLOSE_REQUESTED')")
             .SingleOrDefaultAsync(cancellationToken)
-        ?? throw new TableOperationException(404, "No active table account was found.");
+        ?? throw new TablePersistenceException(TablePersistenceFailure.NoActiveAccount);
 
     private static TableOrderView ToTableOrderView(Order order, string? trackingToken = null) => new(order.Id,
         order.CustomerName, StatusName(order.Status), order.SubtotalCents, order.TotalCents, order.CreatedAt,
@@ -508,5 +504,5 @@ public sealed class TableService(CardapioDbContext database, IOpaqueTokenService
         _ => throw new ArgumentOutOfRangeException(nameof(status))
     };
 
-    private static CreatedTable Created(DiningTable table, string token) => new(table.Id, table.Label, "/mesa/" + token);
+    private static PersistedTable Persisted(DiningTable table) => new(table.Id, table.Label);
 }

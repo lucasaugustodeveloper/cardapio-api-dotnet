@@ -66,6 +66,8 @@ No cardápio, validar busca sem distinção de caixa, exclusão lógica e visibi
 
 **Aceite:** endpoints não conhecem repositórios concretos; casos de uso não conhecem `CardapioDbContext`; testes existentes continuam passando após cada migração de fluxo.
 
+Progresso por fluxo: identidade já usava `IIdentityStore` e continua ligada ao serviço de aplicação; cardápio migrou para `IMenuRepository` com implementação SQL Server e serviço em `Cardapio.Application`. Pedidos avulsos e mesas/contas continuam pendentes. Evidências em [`docs/FASE_2_CHANGE_DB.md`](docs/FASE_2_CHANGE_DB.md). As caixas desta fase permanecem abertas até a migração de todos os fluxos.
+
 ## Fase 3 — Conter os detalhes do SQL Server
 
 - [ ] Manter no provider SQL Server as consultas com `UPDLOCK`, `HOLDLOCK` e `ROWLOCK`, e documentar a garantia de concorrência de cada uma.

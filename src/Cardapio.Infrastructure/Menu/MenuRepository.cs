@@ -1,12 +1,13 @@
 using Cardapio.Application.Menu;
-using Cardapio.Application.Time;
+using Cardapio.Application.Persistence;
 using Cardapio.Domain;
 using Cardapio.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cardapio.Infrastructure.Menu;
 
-public sealed class MenuService(CardapioDbContext database, IClock clock) : IMenuService
+public sealed class MenuRepository(CardapioDbContext database) : IMenuRepository
 {
     public async Task<IReadOnlyList<CategoryView>> ListCategoriesAsync(bool canManage, CancellationToken cancellationToken)
     {
@@ -22,44 +23,45 @@ public sealed class MenuService(CardapioDbContext database, IClock clock) : IMen
         return category is null ? null : ToCategory(category, canManage);
     }
 
-    public async Task<CategoryView> CreateCategoryAsync(string name, CancellationToken cancellationToken)
+    public async Task<CategoryView> CreateCategoryAsync(string name, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var category = new Category { Name = name.Trim(), CreatedAt = clock.UtcNow };
+        var category = new Category { Name = name, CreatedAt = now };
         database.Categories.Add(category);
         await database.SaveChangesAsync(cancellationToken);
         return ToCategory(category, true);
     }
 
-    public async Task<CategoryView?> UpdateCategoryAsync(Guid id, string name, CancellationToken cancellationToken)
+    public async Task<CategoryView?> UpdateCategoryAsync(Guid id, string name, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var category = await database.Categories.Include(value => value.Products)
             .SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
         if (category is null) return null;
-        category.Name = name.Trim();
-        category.UpdatedAt = clock.UtcNow;
+        category.Name = name;
+        category.UpdatedAt = now;
         await database.SaveChangesAsync(cancellationToken);
         return ToCategory(category, true);
     }
 
-    public async Task<bool?> DeleteCategoryAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<MenuCategoryDeleteResult> DeleteCategoryAsync(Guid id, CancellationToken cancellationToken)
     {
         var category = await database.Categories.Include(value => value.Products)
             .SingleOrDefaultAsync(value => value.Id == id, cancellationToken);
-        if (category is null) return null;
-        if (category.Products.Count != 0) return false;
+        if (category is null) return MenuCategoryDeleteResult.NotFound;
+        if (category.Products.Count != 0) return MenuCategoryDeleteResult.HasProducts;
         database.Categories.Remove(category);
         try
         {
             await database.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 547 })
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 } sql
+            && sql.Message.Contains("FK_Products_Categories_CategoryId", StringComparison.Ordinal))
         {
-            return false;
+            return MenuCategoryDeleteResult.HasProducts;
         }
-        return true;
+        return MenuCategoryDeleteResult.Deleted;
     }
 
-    public async Task<ProductPage> ListProductsAsync(ProductSearch search, CancellationToken cancellationToken)
+    public async Task<ProductPage> SearchProductsAsync(ProductSearch search, CancellationToken cancellationToken)
     {
         var query = database.Products.AsNoTracking().Include(product => product.Category).AsQueryable();
         if (!search.CanManage)
@@ -100,23 +102,18 @@ public sealed class MenuService(CardapioDbContext database, IClock clock) : IMen
         return product is null ? null : ToProduct(product);
     }
 
-    public async Task<ProductView?> CreateProductAsync(NewProduct input, CancellationToken cancellationToken)
+    public async Task<ProductView?> CreateProductAsync(MenuProductWrite input, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var categoryExists = await database.Categories.AnyAsync(category => category.Id == input.CategoryId, cancellationToken);
         if (!categoryExists) return null;
-        if (!PriceCents.TryFromReais(input.Price, out var price))
-        {
-            throw new MenuOperationException(input.Price > int.MaxValue / 100m ? 422 : 400, "Invalid product price.");
-        }
-
         var product = new Product
         {
-            Name = input.Name.Trim(),
-            Description = input.Description?.Trim(),
-            PriceCents = price.Value,
+            Name = input.Name,
+            Description = input.Description,
+            PriceCents = input.PriceCents,
             Available = input.Available,
             CategoryId = input.CategoryId,
-            CreatedAt = clock.UtcNow
+            CreatedAt = now
         };
         database.Products.Add(product);
         await database.SaveChangesAsync(cancellationToken);
@@ -124,21 +121,14 @@ public sealed class MenuService(CardapioDbContext database, IClock clock) : IMen
         return ToProduct(product);
     }
 
-    public async Task<ProductView?> UpdateProductAsync(Guid id, ProductChanges changes, CancellationToken cancellationToken)
+    public async Task<ProductView?> UpdateProductAsync(Guid id, MenuProductChanges changes, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var product = await database.Products.Include(value => value.Category)
             .SingleOrDefaultAsync(value => value.Id == id && value.DeletedAt == null, cancellationToken);
         if (product is null) return null;
-        if (changes.Name is not null) product.Name = changes.Name.Trim();
-        if (changes.DescriptionSpecified) product.Description = changes.Description?.Trim();
-        if (changes.Price.HasValue)
-        {
-            if (!PriceCents.TryFromReais(changes.Price.Value, out var price))
-            {
-                throw new MenuOperationException(changes.Price.Value > int.MaxValue / 100m ? 422 : 400, "Invalid product price.");
-            }
-            product.PriceCents = price.Value;
-        }
+        if (changes.Name is not null) product.Name = changes.Name;
+        if (changes.DescriptionSpecified) product.Description = changes.Description;
+        if (changes.PriceCents.HasValue) product.PriceCents = changes.PriceCents.Value;
         if (changes.Available.HasValue) product.Available = changes.Available.Value;
         if (changes.CategoryId.HasValue)
         {
@@ -146,19 +136,19 @@ public sealed class MenuService(CardapioDbContext database, IClock clock) : IMen
                 return null;
             product.CategoryId = changes.CategoryId.Value;
         }
-        product.UpdatedAt = clock.UtcNow;
+        product.UpdatedAt = now;
         await database.SaveChangesAsync(cancellationToken);
         if (changes.CategoryId.HasValue)
             product.Category = await database.Categories.SingleAsync(category => category.Id == changes.CategoryId.Value, cancellationToken);
         return ToProduct(product);
     }
 
-    public async Task<bool> DeleteProductAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<bool> SoftDeleteProductAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var product = await database.Products.SingleOrDefaultAsync(value => value.Id == id && value.DeletedAt == null, cancellationToken);
         if (product is null) return false;
-        product.DeletedAt = clock.UtcNow;
-        product.UpdatedAt = clock.UtcNow;
+        product.DeletedAt = now;
+        product.UpdatedAt = now;
         await database.SaveChangesAsync(cancellationToken);
         return true;
     }

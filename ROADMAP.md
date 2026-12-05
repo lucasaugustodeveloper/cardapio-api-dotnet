@@ -227,8 +227,8 @@ Cada caixa representa um resultado independente. Uma tarefa só deve ser marcada
 
 ## Fase 10 — Verificação de equivalência e release
 
-- [ ] Exportar inventário de rotas HTTP implementadas. **Aceite:** método e caminho de cada endpoint podem ser comparados ao contrato.
-- [ ] Comparar todos os caminhos, métodos e prefixos com a especificação aprovada. **Aceite:** nenhuma rota ausente ou inesperada sem decisão registrada.
+- [x] Exportar inventário de rotas HTTP implementadas. **Aceite:** método e caminho de cada endpoint podem ser comparados ao contrato. Inventário de 47 operações em `PhaseTenRouteContractTests` via `/docs-json`.
+- [x] Comparar todos os caminhos, métodos e prefixos com a especificação aprovada. **Aceite:** nenhuma rota ausente ou inesperada sem decisão registrada. `Openapi_paths_and_methods_match_the_approved_api_inventory` e `Paths_outside_the_api_contract_return_not_found` passaram.
 - [ ] Comparar schemas de request/response com a especificação aprovada. **Aceite:** campos obrigatórios/opcionais, limites e casing conferem.
 - [ ] Comparar códigos HTTP e envelopes de erro. **Aceite:** casos 204/400/401/403/404/409/422 estão cobertos conforme rota.
 - [ ] Verificar matriz de autorização completa. **Aceite:** toda rota protegida tem caso permitido e proibido por perfil.

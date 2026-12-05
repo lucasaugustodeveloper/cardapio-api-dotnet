@@ -130,7 +130,11 @@ if (runtimeSettings.IsDevelopment)
     });
 }
 
-app.UseHttpsRedirection();
+// Render redirects public HTTP to HTTPS before forwarding requests to this HTTP container.
+if (!string.Equals(builder.Configuration["RENDER"], "true", StringComparison.OrdinalIgnoreCase))
+{
+    app.UseHttpsRedirection();
+}
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseStatusCodePages(ApiStatusCodePages.WriteResponseAsync);
 app.UseMiddleware<ApiErrorMiddleware>();

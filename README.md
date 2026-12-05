@@ -87,6 +87,8 @@ Para provisionar outro OWNER local, configure `DevelopmentOwner:Email` e `Develo
 
 Configure produção com `NODE_ENV=production`, `CORS_ORIGINS` contendo origens HTTPS exatas separadas por vírgula e `AUTH_COOKIE_SAME_SITE=strict` quando frontend e API compartilham o mesmo site. Para frontend no Netlify e API no Render em sites distintos, configure `AUTH_COOKIE_SAME_SITE=none` e `CORS_ORIGINS=https://<seu-site>.netlify.app` (ou a origem HTTPS exata do domínio personalizado), sem barra final. O cookie refresh é `Secure` em produção; o HTTPS pode terminar no proxy do Render, sem porta HTTPS no container. O frontend deve enviar requisições de login, refresh e logout com credenciais de cookie (`credentials: 'include'`). Configure `ConnectionStrings__Default` e um `JWT_SECRET` aleatório de pelo menos 32 bytes por meio do gerenciador de segredos do ambiente. Não publique `.env`, credenciais de seed, cookies, JWTs ou tokens.
 
+O Render define `RENDER=true` e redireciona HTTP público para HTTPS na borda. Nesse ambiente, a API não executa `UseHttpsRedirection`, pois recebe HTTP do proxy e não possui porta HTTPS local.
+
 ```bash
 dotnet build Cardapio.sln -m:1 --no-incremental
 dotnet test Cardapio.sln -m:1

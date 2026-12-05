@@ -57,6 +57,9 @@ O checklist acompanha a réplica .NET da especificação em [`CARDAPIO_API_PROJE
 
 ## 7. Entrega
 
+- [x] Iniciar a Fase 6 da troca de banco com auditoria de leitura de contagens, assinaturas e totais nos dois providers; documentar mapa de dados e roteiro preliminar de corte.
+- [x] Implementar e ensaiar exportação/importação, comparação operacional e retorno de uma instalação populada entre providers em bancos temporários de teste; corte real depende de backup restaurado e autorização específica.
+
 - [ ] Comparar rotas e schemas gerados com a especificação e OpenAPI da referência.
 - [ ] Completar testes unitários, integração HTTP e concorrência.
 - [x] Criar seed repetível com dados demonstrativos, restrito a desenvolvimento.

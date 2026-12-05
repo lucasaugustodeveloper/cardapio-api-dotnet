@@ -36,7 +36,7 @@ Frontend, imagem do QR Code, pagamentos, fotos/uploads, modificadores, traduçõ
 3. **Pedidos:** criação avulsa, tracking por token, pedidos QR individuais, snapshots financeiros, cancelamento autorizado, transições e resumos.
 4. **Mesas/sessões:** emissão e revogação de token QR, entrada de participantes, cestas separadas, controle de revisão e envio individual da cesta com snapshots e tracking. Operações em lote de pedidos da mesa também estão implementadas.
 5. **Contas:** solicitação de fechamento, visão por participante, total não cancelado e fechamento por WAITER com total congelado.
-6. **Plataforma:** SQL Server, validação, autorização, CORS, rate limiting, OpenAPI e configuração segura.
+6. **Plataforma:** SQL Server por padrão ou PostgreSQL por configuração, validação, autorização, CORS, rate limiting, OpenAPI e configuração segura. A seleção de provider exige banco preparado e não migra dados; instalações populadas usam o comando separado e o procedimento de corte da Fase 6.
 
 As rotas, payloads, permissões, limites e transições normativas estão detalhados em `CARDAPIO_API_PROJECT.md` e prevalecem sobre resumos deste PRD.
 

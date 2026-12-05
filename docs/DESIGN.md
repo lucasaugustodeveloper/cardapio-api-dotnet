@@ -8,6 +8,9 @@
 4. Tornar permissões, transições de estado e condições de concorrência explícitas.
 5. Preferir operações atômicas e restrições no banco para invariantes que não podem depender apenas da aplicação.
 
+SQL Server é o provider padrão; PostgreSQL pode ser escolhido no startup com banco previamente preparado. A seleção não transfere dados. Para instalações populadas, o [roteiro de migração](FASE_6_CHANGE_DB.md) exige preservar UUIDs, hashes persistidos, snapshots e centavos e comparar inventários antes de liberar escrita no destino.
+O transferidor de dados é um comando separado, exige destino vazio e grava em transação. Datas são comparadas em UTC com precisão de microssegundos para refletir o limite comum de SQL Server e PostgreSQL.
+
 ## Contratos e convenções
 
 - Rotas com prefixo `/api`.

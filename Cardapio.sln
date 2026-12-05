@@ -21,6 +21,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cardapio.IntegrationTests",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cardapio.Infrastructure.PostgreSql", "src\Cardapio.Infrastructure.PostgreSql\Cardapio.Infrastructure.PostgreSql.csproj", "{F4D2CB74-E35F-4DB1-931F-1D077B0EAF00}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cardapio.DataMigration", "tools\Cardapio.DataMigration\Cardapio.DataMigration.csproj", "{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -115,6 +119,18 @@ Global
 		{F4D2CB74-E35F-4DB1-931F-1D077B0EAF00}.Release|x64.Build.0 = Release|Any CPU
 		{F4D2CB74-E35F-4DB1-931F-1D077B0EAF00}.Release|x86.ActiveCfg = Release|Any CPU
 		{F4D2CB74-E35F-4DB1-931F-1D077B0EAF00}.Release|x86.Build.0 = Release|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Debug|x64.Build.0 = Debug|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Debug|x86.Build.0 = Debug|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Release|x64.ActiveCfg = Release|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Release|x64.Build.0 = Release|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Release|x86.ActiveCfg = Release|Any CPU
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -127,5 +143,6 @@ Global
 		{6090D489-DDEC-4A20-927B-5DA7D84AD25B} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{9D54EDDB-8C7A-4D78-A687-413DD9E73DF3} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{F4D2CB74-E35F-4DB1-931F-1D077B0EAF00} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{73D5AADA-5D03-4A15-A18E-7FDF4553A55B} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal

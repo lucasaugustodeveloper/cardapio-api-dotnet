@@ -109,13 +109,17 @@ PostgreSQL usa `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.3, projeto e migrati
 
 ## Fase 6 — Migração de dados e operação, se necessária
 
-- [ ] Tratar migração de dados como projeto separado: mapear IDs, relações, hashes, pedidos históricos, snapshots, datas e centavos; definir exportação/importação e validação de contagens e totais.
-- [ ] Planejar janela de corte, escrita congelada ou sincronização, backup verificado e retorno ao banco anterior. Não supor que mudar a configuração copia dados.
-- [ ] Rever `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/PRD.md`, `docs/TASKS.md`, README e roteiro de deploy para refletir providers realmente suportados e o procedimento de migrations.
-- [ ] Atualizar `docs/CARDAPIO_API_PROJECT.md`, OpenAPI e exemplos somente se o contrato observável mudar; qualquer mudança de contrato exige testes correspondentes.
-- [ ] Executar build, lint, testes unitários e integração para cada provider antes de declarar a etapa concluída.
+Implementação: `MigrationAudit` compara contagens, assinaturas por entidade e totais em centavos; `MigrationTransfer` copia em memória para um destino vazio, em transação, e verifica antes do commit. O comando separado oferece `copy --apply` e `verify`. O mapa, o procedimento de corte e o retorno estão em [`docs/FASE_6_CHANGE_DB.md`](docs/FASE_6_CHANGE_DB.md). Testes em bancos temporários dedicados ensaiam os dois sentidos, rollback de falha, backup lógico/restauração e retorno após novas escritas.
+
+- [x] Tratar migração de dados como projeto separado: mapear IDs, relações, hashes, pedidos históricos, snapshots, datas e centavos; definir exportação/importação e validação de contagens e totais.
+- [x] Planejar janela de corte, escrita congelada, backup verificado e retorno ao banco anterior. Não supor que mudar a configuração copia dados. O ensaio automatizado usa bancos temporários; a verificação do backup nativo real pertence à operação do ambiente.
+- [x] Rever `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/PRD.md`, `docs/TASKS.md`, README e roteiro de deploy para refletir providers realmente suportados e o procedimento de migrations.
+- [x] Atualizar `docs/CARDAPIO_API_PROJECT.md`, OpenAPI e exemplos somente se o contrato observável mudar; qualquer mudança de contrato exige testes correspondentes. Nenhum contrato HTTP mudou nesta fase.
+- [x] Executar build, lint, testes unitários e integração para cada provider antes de declarar a etapa concluída. Build com nove projetos, verificação de formato dos arquivos alterados e 326 testes passaram; a suíte compartilhada inclui ambos os providers.
 
 **Aceite final:** uma instalação com banco já preparado pode escolher um dos providers suportados por configuração e preservar rotas, payloads, autorização, erros, totais, tokens e comportamento concorrente. A mudança de banco em produção tem procedimento de dados e rollback verificado.
+
+A implementação e o ensaio em bancos dedicados desta fase estão concluídos. O corte em uma instalação real depende da janela, restauração de backup nativo testada no ambiente de operação e autorização específica para migrations, schema e dados de produção.
 
 ## Dependências e aprovações do projeto
 

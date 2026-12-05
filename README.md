@@ -45,6 +45,15 @@ rtk dotnet ef database update --project src/Cardapio.Infrastructure.PostgreSql -
 
 O comando usa `ConnectionStrings__Default` do ambiente; confira o banco de destino antes de executá-lo. A seleção não copia dados entre bancos. O comando `--seed-demo` continua disponível somente com SQL Server.
 
+Para uma instalação já populada, consulte o [roteiro de migração de dados](docs/FASE_6_CHANGE_DB.md). O comando de transferência é separado da API, exige origem com escrita congelada e destino vazio com migrations aplicadas; a seleção do provider não copia dados. Configure os seis valores `CARDAPIO_MIGRATION_{SOURCE,TARGET}_{PROVIDER,CONNECTION,DATABASE}` no gerenciador de segredos. Depois de verificar backup e restauração em ambiente isolado, execute:
+
+```bash
+rtk dotnet run --project tools/Cardapio.DataMigration -- copy --apply
+rtk dotnet run --project tools/Cardapio.DataMigration -- verify
+```
+
+`verify` retorna 0 apenas se as contagens, assinaturas por entidade e somas em centavos coincidirem. O comando não aplica migrations e não grava arquivo de exportação; mantenha a origem intacta para retorno antes da abertura de escrita no destino.
+
 `appsettings.Development.json` mantém `ConnectionStrings:Default` para o banco local e `ConnectionStrings:Test` para o banco SQL Server dedicado `CardapioTests`. A factory dos testes de integração usa a conexão `Test` como `Default` no host de teste. A migration inicial já foi aplicada nesse banco. Os testes PostgreSQL usam `CardapioPostgreSqlTests` em um serviço local separado, com dados temporários e porta vinculada somente a `127.0.0.1`. Inicie esse serviço antes da suíte completa:
 
 ```bash

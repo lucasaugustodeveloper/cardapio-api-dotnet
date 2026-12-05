@@ -13,7 +13,7 @@ public interface IOrderRepository
     Task<OrderCreation> CreateOrderWithSnapshotsAsync(Order order, CancellationToken cancellationToken);
     Task<IReadOnlyList<OrderProductSnapshot>> GetOrderProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
     Task<OrderTrackingView?> GetTrackingAsync(Guid id, string trackingTokenHash, CancellationToken cancellationToken);
-    Task<Guid?> FindParticipantForOrderAsync(Guid orderId, string participantTokenHash, CancellationToken cancellationToken);
+    Task<ParticipantOrderLookup?> FindParticipantForOrderAsync(Guid orderId, string participantTokenHash, CancellationToken cancellationToken);
     Task<OrderView?> GetAsync(Guid id, UserRole role, CancellationToken cancellationToken);
     Task<IReadOnlyList<OrderView>> ListAsync(UserRole role, CancellationToken cancellationToken);
     Task<OrderSummary> GetSummaryAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
@@ -29,6 +29,9 @@ public interface IOrderRepository
 }
 
 public sealed record OrderProductSnapshot(Guid Id, string Name, int PriceCents, bool Available, bool Deleted);
+
+/// <summary>Null means the order is absent; a null participant ID distinguishes a wrong token from a valid match.</summary>
+public sealed record ParticipantOrderLookup(bool HasParticipant, Guid? MatchedParticipantId);
 
 public enum OrderCreationStatus { Created, UnavailableProducts, TotalOutOfRange, Conflict }
 

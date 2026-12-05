@@ -60,6 +60,7 @@ builder.Services.AddCardapioPersistence(builder.Configuration.GetConnectionStrin
 builder.Services.AddScoped<IIdentityStore, IdentityStore>();
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 builder.Services.AddScoped<IMenuService, MenuService>();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<ITableService, TableService>();
 builder.Services.AddSingleton<IOpaqueTokenService, OpaqueTokenService>();

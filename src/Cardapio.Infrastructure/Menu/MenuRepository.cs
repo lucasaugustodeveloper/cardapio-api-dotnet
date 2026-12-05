@@ -2,7 +2,6 @@ using Cardapio.Application.Menu;
 using Cardapio.Application.Persistence;
 using Cardapio.Domain;
 using Cardapio.Infrastructure.Persistence;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cardapio.Infrastructure.Menu;
@@ -53,8 +52,8 @@ public sealed class MenuRepository(CardapioDbContext database) : IMenuRepository
         {
             await database.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 547 } sql
-            && sql.Message.Contains("FK_Products_Categories_CategoryId", StringComparison.Ordinal))
+        catch (DbUpdateException exception) when (SqlServerWriteErrorClassifier.IsForeignKeyViolation(
+            exception, "FK_Products_Categories_CategoryId"))
         {
             return MenuCategoryDeleteResult.HasProducts;
         }

@@ -38,6 +38,8 @@ Uma organização inicial possível em `src/` é `Api`, `Application`, `Domain` 
 
 O acesso ao SQL Server usa EF Core 10 com o provider estável `Microsoft.EntityFrameworkCore.SqlServer` 10.0.10. `CardapioDbContext` é registrado como scoped por requisição; o container libera contexto e conexão ao encerrar o escopo. Migrations versionadas ficam em `Cardapio.Infrastructure/Persistence/Migrations`. A migration inicial foi aplicada e verificada em `CardapioTests`; nenhuma migration foi aplicada ao banco principal.
 
+Os hints de lock, a classificação de violações específicas de constraint e a interpretação de contagens de atualização permanecem na infraestrutura SQL Server. As garantias por operação e os testes da Fase 3 da troca de banco estão em [`FASE_3_CHANGE_DB.md`](FASE_3_CHANGE_DB.md).
+
 SQL Server armazena entidades com UUID (`uniqueidentifier`). Valores de produto e pedido são persistidos em centavos inteiros; os itens do pedido guardam snapshots de nome, preço, total de linha, participante e observação. Contas armazenam o total final em `bigint`. Tokens QR, de participante, refresh e acompanhamento são emitidos em texto uma única vez e persistidos como hash SHA-256.
 
 Constraints e transações protegem unicidade de email e hashes, uma conta/sessão ativa por mesa e um item por participante + produto na cesta. O esquema declara essas constraints, chaves estrangeiras, checks de estado/faixa e índices de consulta. Envio de cesta, ações em lote e fechamento de conta são atômicos. Operações concorrentes da mesma sessão/conta devem ser serializadas ou detectar revisão obsoleta e responder 409.

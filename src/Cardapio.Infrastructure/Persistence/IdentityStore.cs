@@ -1,7 +1,6 @@
 using System.Data;
 using Cardapio.Application.Identity;
 using Cardapio.Domain;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Cardapio.Infrastructure.Persistence;
@@ -127,7 +126,7 @@ public sealed class IdentityStore(CardapioDbContext database) : IIdentityStore
             await database.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException exception) when (SqlServerWriteErrorClassifier.IsUniqueViolation(exception, "IX_Users_Email"))
         {
             database.Entry(user).State = EntityState.Detached;
             return false;

@@ -70,13 +70,15 @@ Fase concluída por fluxo: identidade já usava `IIdentityStore`; cardápio usa 
 
 ## Fase 3 — Conter os detalhes do SQL Server
 
-- [ ] Manter no provider SQL Server as consultas com `UPDLOCK`, `HOLDLOCK` e `ROWLOCK`, e documentar a garantia de concorrência de cada uma.
-- [ ] Concentrar a tradução de erros de unicidade e concorrência (`SqlException`, contagem de linhas afetadas, conflito de revisão) na infraestrutura, preservando a distinção entre erro esperado e falha interna.
-- [ ] Manter no mapeamento SQL Server índices filtrados, checks, tipos de coluna, chaves e deleções restritas. Não mover SQL de constraint para o domínio.
-- [ ] Preservar migrations SQL Server já aplicadas; correções futuras usam novas migrations revisáveis.
-- [ ] Manter seed de desenvolvimento restrito ao provider/ambiente apropriado, sem executar migrations no startup normal.
+- [x] Manter no provider SQL Server as consultas com `UPDLOCK`, `HOLDLOCK` e `ROWLOCK`, e documentar a garantia de concorrência de cada uma.
+- [x] Concentrar a tradução de erros de unicidade e concorrência (`SqlException`, contagem de linhas afetadas, conflito de revisão) na infraestrutura, preservando a distinção entre erro esperado e falha interna.
+- [x] Manter no mapeamento SQL Server índices filtrados, checks, tipos de coluna, chaves e deleções restritas. Não mover SQL de constraint para o domínio.
+- [x] Preservar migrations SQL Server já aplicadas; correções futuras usam novas migrations revisáveis.
+- [x] Manter seed de desenvolvimento restrito ao provider/ambiente apropriado, sem executar migrations no startup normal.
 
 **Aceite:** busca no código de aplicação não encontra SQL, tipos EF ou exceções do provider; as invariantes continuam protegidas também no banco SQL Server.
+
+Evidências e garantias: [`docs/FASE_3_CHANGE_DB.md`](docs/FASE_3_CHANGE_DB.md). Os testes novos foram escritos antes da mudança de produção; a suíte completa passou com 249 testes. O teste de integração usou somente `CardapioTests`. A migration inicial e o snapshot não foram alterados.
 
 ## Fase 4 — Preparar a escolha de provider
 

@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../Cardapio.Application/Cardapio.Application.csproj" />
     <ProjectReference Include="../Cardapio.Domain/Cardapio.Domain.csproj" />
+    <ProjectReference Include="../Cardapio.Infrastructure.PostgreSql/Cardapio.Infrastructure.PostgreSql.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.10" />

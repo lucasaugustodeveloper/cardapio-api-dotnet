@@ -4,7 +4,7 @@
 
 Permitir que os casos de uso e as rotas da Cardápio API continuem iguais quando uma implementação de persistência para outro banco for selecionada. A troca deve ocorrer na composição da aplicação e na configuração do ambiente, depois que o banco escolhido tiver esquema, migrations e testes próprios. Este documento é um plano; nenhuma etapa abaixo está implementada por sua existência.
 
-O contrato funcional continua sendo [`docs/CARDAPIO_API_PROJECT.md`](docs/CARDAPIO_API_PROJECT.md). SQL Server é o único provider implementado hoje e permanece como padrão durante a refatoração. Trocar o provider não migra dados automaticamente nem significa trocar uma conexão de produção em tempo de execução.
+O contrato funcional continua sendo [`docs/CARDAPIO_API_PROJECT.md`](docs/CARDAPIO_API_PROJECT.md). SQL Server permanece como padrão; PostgreSQL também está selecionável por configuração durante a Fase 5. Trocar o provider não migra dados automaticamente nem significa trocar uma conexão de produção em tempo de execução.
 
 ## Situação atual e pontos de acoplamento
 
@@ -90,20 +90,22 @@ Evidências e garantias: [`docs/FASE_3_CHANGE_DB.md`](docs/FASE_3_CHANGE_DB.md).
 
 **Aceite:** a composição identifica claramente o provider e falha cedo em configuração inválida. A instalação SQL Server existente continua funcionando sem alteração no contrato HTTP.
 
-Implementação e evidências: [`docs/FASE_4_CHANGE_DB.md`](docs/FASE_4_CHANGE_DB.md). `SqlServer` é o único provider implementado; a Fase 5 depende da escolha do segundo banco.
+Implementação e evidências: [`docs/FASE_4_CHANGE_DB.md`](docs/FASE_4_CHANGE_DB.md). Na Fase 4, `SqlServer` era o único provider implementado; PostgreSQL foi escolhido na Fase 5.
 
 ## Fase 5 — Implementar e provar o segundo banco
 
 Esta fase depende da escolha explícita do banco de destino. Uma interface de repositório não garante equivalência entre bancos.
 
-- [ ] Selecionar provider estável compatível com .NET/EF Core usados no projeto e aprovar a dependência antes de adicioná-la, conforme `docs/RULES.md`.
-- [ ] Implementar repositórios, mapeamentos, constraints, índices e migrations específicos. Revisar tipos de UUID, data/hora, inteiros, comparação textual e collation.
-- [ ] Substituir os locks SQL Server por mecanismo equivalente do banco escolhido: bloqueio de linha, transação serializável, comparação de revisão ou atualização condicional, conforme a operação. Validar o comportamento sob concorrência real.
-- [ ] Traduzir erros específicos do novo provider para os mesmos resultados de persistência, sem expor detalhes do banco ao HTTP.
-- [ ] Provisionar banco de integração exclusivo desse provider, separado de qualquer banco principal. Aplicar migrations e fixtures somente nele.
-- [ ] Rodar a mesma suíte de contrato HTTP e persistência nos dois providers, incluindo falhas forçadas para provar rollback e testes paralelos para provar ausência de atualizações parciais.
+- [x] Selecionar provider estável compatível com .NET/EF Core usados no projeto e aprovar a dependência antes de adicioná-la, conforme `docs/RULES.md`.
+- [x] Implementar repositórios, mapeamentos, constraints, índices e migrations específicos. Revisar tipos de UUID, data/hora, inteiros, comparação textual e collation.
+- [x] Substituir os locks SQL Server por mecanismo equivalente do banco escolhido: bloqueio de linha, transação serializável, comparação de revisão ou atualização condicional, conforme a operação. Validar o comportamento sob concorrência real.
+- [x] Traduzir erros específicos do novo provider para os mesmos resultados de persistência, sem expor detalhes do banco ao HTTP.
+- [x] Provisionar banco de integração exclusivo desse provider, separado de qualquer banco principal. Aplicar migrations e fixtures somente nele.
+- [x] Rodar a mesma suíte de contrato HTTP e persistência nos dois providers, incluindo falhas forçadas para provar rollback e testes paralelos para provar ausência de atualizações parciais.
 
 **Aceite:** cada provider passa os mesmos cenários funcionais, financeiros, de segurança e concorrência; a seleção entre eles não exige alterar endpoints nem casos de uso.
+
+PostgreSQL usa `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.3, projeto e migration próprios, os quatro repositórios e seleção por `Persistence:Provider=PostgreSql`. As suítes compartilhadas HTTP e de persistência executam os mesmos cenários funcionais, financeiros, de segurança, rollback e concorrência nos dois providers. A matriz e os resultados estão em [`docs/FASE_5_CHANGE_DB.md`](docs/FASE_5_CHANGE_DB.md).
 
 ## Fase 6 — Migração de dados e operação, se necessária
 

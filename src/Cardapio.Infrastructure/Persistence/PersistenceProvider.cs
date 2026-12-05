@@ -2,5 +2,6 @@ namespace Cardapio.Infrastructure.Persistence;
 
 public enum PersistenceProvider
 {
-    SqlServer
+    SqlServer,
+    PostgreSql
 }

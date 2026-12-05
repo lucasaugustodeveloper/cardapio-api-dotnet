@@ -1,0 +1,10 @@
+services:
+  postgres-tests:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: CardapioPostgreSqlTests
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data

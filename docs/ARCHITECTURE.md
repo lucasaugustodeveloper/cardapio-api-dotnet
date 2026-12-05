@@ -6,7 +6,7 @@ Este documento descreve a arquitetura da réplica .NET da especificação em [`C
 
 ## Visão geral
 
-Aplicação HTTP modular em ASP.NET Core 10. Todas as rotas da API usam obrigatoriamente o prefixo global `/api`. SQL Server é a fonte persistente dos dados da réplica .NET. A API publica OpenAPI e mantém os contratos, estados e regras de acesso especificados no documento de referência.
+Aplicação HTTP modular em ASP.NET Core 10. Todas as rotas da API usam obrigatoriamente o prefixo global `/api`. SQL Server é o provider padrão; PostgreSQL pode ser selecionado em uma instalação com banco preparado. A API publica OpenAPI e mantém os contratos, estados e regras de acesso especificados no documento de referência.
 
 Fluxo de dependências:
 
@@ -38,7 +38,7 @@ Uma organização inicial possível em `src/` é `Api`, `Application`, `Domain` 
 
 O acesso ao SQL Server usa EF Core 10 com o provider estável `Microsoft.EntityFrameworkCore.SqlServer` 10.0.10. `CardapioDbContext` é registrado como scoped por requisição; o container libera contexto e conexão ao encerrar o escopo. Migrations versionadas ficam em `Cardapio.Infrastructure/Persistence/Migrations`. A migration inicial foi aplicada e verificada em `CardapioTests`; nenhuma migration foi aplicada ao banco principal.
 
-`Persistence:Provider` escolhe o conjunto de persistência no startup. Por enquanto, `SqlServer` é o único identificador aceito e o padrão. `AddCardapioPersistence` registra juntos o contexto SQL Server e os repositórios de identidade, cardápio, pedidos e mesas; mapeamentos e migrations pertencem à mesma infraestrutura, assim como a classificação dos erros de escrita. Um valor desconhecido falha na leitura de configuração antes de criar o host. Quando houver outro provider, ele deverá ter projeto ou pasta própria para contexto, repositórios, tratamento de erros, migrations e snapshot, e a composição selecionará um conjunto completo por processo. Nenhum segundo provider está implementado.
+`Persistence:Provider` escolhe o conjunto de persistência no startup. `SqlServer` é o padrão; `PostgreSql` seleciona o segundo conjunto. `AddCardapioPersistence` registra o contexto e os repositórios de identidade, cardápio, pedidos e mesas do mesmo provider. Um valor desconhecido falha na leitura de configuração antes de criar o host. `Cardapio.Infrastructure.PostgreSql` mantém mapeamento, repositórios, classificação de erros, migration e snapshot próprios. As suítes HTTP e de persistência compartilhadas verificam fluxos funcionais, financeiros, de segurança e concorrência nos dois bancos; a matriz está em [`FASE_5_CHANGE_DB.md`](FASE_5_CHANGE_DB.md).
 
 Os hints de lock, a classificação de violações específicas de constraint e a interpretação de contagens de atualização permanecem na infraestrutura SQL Server. As garantias por operação e os testes da Fase 3 da troca de banco estão em [`FASE_3_CHANGE_DB.md`](FASE_3_CHANGE_DB.md).
 
@@ -63,7 +63,7 @@ Constraints e transações protegem unicidade de email e hashes, uma conta/sess�
 
 Configuração obrigatória: `ConnectionStrings__Default` (connection string do SQL Server) e `JWT_SECRET` (mínimo 32 bytes). Configuração adicional: `PORT`, `NODE_ENV`, `CORS_ORIGINS` e `AUTH_COOKIE_SAME_SITE`. O ambiente de desenvolvimento local deve usar SQL Server em container ou uma instância local; Docker Compose deve iniciar apenas o banco, enquanto a aplicação roda separadamente.
 
-Os testes de integração usam `ConnectionStrings:Test`, apontada ao banco SQL Server dedicado `CardapioTests`; a factory injeta essa conexão como `Default` no host de teste. Ela não pode compartilhar o banco principal da aplicação. Migrations e rotinas que apagam ou recriam dados de teste devem operar somente nesse banco dedicado.
+Os testes SQL Server usam `ConnectionStrings:Test`, apontada ao banco dedicado `CardapioTests`; a factory injeta essa conexão como `Default` no host de teste. Os testes PostgreSQL usam o banco dedicado `CardapioPostgreSqlTests` em um serviço local com armazenamento temporário. Migrations e fixtures de teste só operam nesses bancos exclusivos.
 
 OpenAPI em desenvolvimento descreve os endpoints, respostas de erro, Bearer, cookie de refresh, tokens de participante/acompanhamento e o token QR como parâmetro de caminho. `/docs` e `/docs-json` ficam indisponíveis fora de Development. A opção `--seed-demo` cria dados locais previsíveis em transação e é recusada fora de Development; tokens QR, de participante e de acompanhamento continuam persistidos somente como SHA-256. Migrações são aplicadas no deploy antes de iniciar a versão nova.
 

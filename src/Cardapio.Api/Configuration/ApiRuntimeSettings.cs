@@ -19,15 +19,14 @@ public sealed record ApiRuntimeSettings(
 
     public static ApiRuntimeSettings Load(IConfiguration configuration, string aspNetEnvironmentName)
     {
-        ValidateConnectionString(configuration["ConnectionStrings:Default"]);
+        var provider = ParsePersistenceProvider(configuration["Persistence:Provider"]);
+        ValidateConnectionString(configuration["ConnectionStrings:Default"], provider);
         ValidateJwtSecret(configuration["JWT_SECRET"]);
 
         var environmentName = ParseEnvironment(configuration, aspNetEnvironmentName);
         var port = ParsePort(configuration["PORT"]);
         var corsOrigins = ParseCorsOrigins(configuration["CORS_ORIGINS"], environmentName);
         var sameSite = ParseSameSite(configuration, environmentName);
-        var provider = ParsePersistenceProvider(configuration["Persistence:Provider"]);
-
         return new ApiRuntimeSettings(environmentName, port, corsOrigins, sameSite)
         {
             PersistenceProvider = provider
@@ -38,10 +37,11 @@ public sealed record ApiRuntimeSettings(
     {
         null => PersistenceProvider.SqlServer,
         _ when value.Equals("SqlServer", StringComparison.OrdinalIgnoreCase) => PersistenceProvider.SqlServer,
+        _ when value.Equals("PostgreSql", StringComparison.OrdinalIgnoreCase) => PersistenceProvider.PostgreSql,
         _ => throw new ApiConfigurationException("Persistence:Provider")
     };
 
-    private static void ValidateConnectionString(string? value)
+    private static void ValidateConnectionString(string? value, PersistenceProvider provider)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -51,7 +51,10 @@ public sealed record ApiRuntimeSettings(
         try
         {
             var connectionString = new DbConnectionStringBuilder { ConnectionString = value };
-            var serverKey = new[] { "Server", "Data Source", "Address", "Addr", "Network Address" }
+            var serverKeys = provider == PersistenceProvider.PostgreSql
+                ? new[] { "Host" }
+                : new[] { "Server", "Data Source", "Address", "Addr", "Network Address" };
+            var serverKey = serverKeys
                 .FirstOrDefault(connectionString.ContainsKey);
 
             if (serverKey is null || string.IsNullOrWhiteSpace(Convert.ToString(connectionString[serverKey], CultureInfo.InvariantCulture)))

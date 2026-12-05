@@ -29,6 +29,10 @@ if (runDemoSeed && !builder.Environment.IsDevelopment())
 }
 
 var runtimeSettings = ApiRuntimeSettings.Load(builder.Configuration, builder.Environment.EnvironmentName);
+if (runDemoSeed && runtimeSettings.PersistenceProvider != PersistenceProvider.SqlServer)
+{
+    throw new InvalidOperationException("The demonstration seed is available only for SqlServer.");
+}
 
 if (!string.IsNullOrWhiteSpace(builder.Configuration["PORT"]))
 {
@@ -65,7 +69,10 @@ builder.Services.AddSingleton<IAccessTokenService>(serviceProvider => new Access
     builder.Configuration["JWT_SECRET"]!, serviceProvider.GetRequiredService<IClock>()));
 builder.Services.AddScoped<AuthenticationAndTeamService>();
 builder.Services.AddScoped<DevelopmentOwnerProvisioner>();
-builder.Services.AddScoped<DevelopmentDemoSeeder>();
+if (runtimeSettings.PersistenceProvider == PersistenceProvider.SqlServer)
+{
+    builder.Services.AddScoped<DevelopmentDemoSeeder>();
+}
 builder.Services.AddAuthentication("Bearer")
     .AddScheme<AuthenticationSchemeOptions, AccessTokenAuthenticationHandler>("Bearer", _ => { });
 builder.Services.AddAuthorization(options =>

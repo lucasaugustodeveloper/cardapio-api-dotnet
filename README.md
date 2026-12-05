@@ -19,7 +19,7 @@ docker compose up -d sqlserver
 
 O arquivo `.env` é local e ignorado pelo Git. O SQL Server fica disponível em `localhost:1433`. A persistência usa EF Core 10; migrations ficam em `src/Cardapio.Infrastructure/Persistence/Migrations` e não são aplicadas automaticamente no startup da API.
 
-`Persistence__Provider` seleciona o provider de persistência. O único valor suportado é `SqlServer`, que também é o padrão quando a opção é omitida. Qualquer outro valor impede a inicialização antes de abrir conexão; a mensagem de erro identifica `Persistence:Provider` sem mostrar a connection string. O registro do SQL Server reúne o contexto EF, os repositórios de identidade, cardápio, pedidos e mesas, os mapeamentos e suas migrations. A classificação de erros SQL Server permanece nesses repositórios e em `SqlServerWriteErrorClassifier`.
+`Persistence__Provider` seleciona `SqlServer` ou `PostgreSql`; se omitido, usa SQL Server. Qualquer outro valor impede a inicialização antes de abrir conexão; a mensagem identifica `Persistence:Provider` sem mostrar a connection string. Cada seleção registra seu contexto EF, os quatro repositórios e suas migrations sem misturar providers. O PostgreSQL usa `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.3, em `src/Cardapio.Infrastructure.PostgreSql`.
 
 Para aplicar as migrations localmente, instale a ferramenta compatível e atualize o banco configurado em `ConnectionStrings__Default`:
 
@@ -37,9 +37,21 @@ Em produção, execute este procedimento de release:
 3. Aplique somente as migrations do projeto `Cardapio.Infrastructure` com o comando acima. Confira `dotnet ef migrations list --project src/Cardapio.Infrastructure --startup-project src/Cardapio.Api` e valide no banco as tabelas, índices, constraints e a migration registrada em `__EFMigrationsHistory`.
 4. Inicie a API somente após essa verificação. O startup normal não aplica migrations automaticamente.
 
-Adicionar outro banco exige um provider e um conjunto próprio de repositórios, mapeamentos, tratamento de erros, migrations e snapshot, com testes de contrato em banco dedicado antes de oferecer seu identificador na configuração. A seleção não migra dados entre bancos.
+Para uma instalação PostgreSQL, configure `Persistence__Provider=PostgreSql` e `ConnectionStrings__Default` com uma conexão PostgreSQL que contenha `Host`. Prepare o banco escolhido e aplique somente as migrations de `Cardapio.Infrastructure.PostgreSql` antes de iniciar a API:
 
-`appsettings.Development.json` mantém `ConnectionStrings:Default` para o banco local e `ConnectionStrings:Test` para o banco dedicado `CardapioTests`. A factory dos testes de integração usa a conexão `Test` como `Default` no host de teste. A migration inicial já foi aplicada nesse banco. Nunca use o banco local principal para migrations ou fixtures de teste.
+```bash
+rtk dotnet ef database update --project src/Cardapio.Infrastructure.PostgreSql --startup-project src/Cardapio.Infrastructure.PostgreSql
+```
+
+O comando usa `ConnectionStrings__Default` do ambiente; confira o banco de destino antes de executá-lo. A seleção não copia dados entre bancos. O comando `--seed-demo` continua disponível somente com SQL Server.
+
+`appsettings.Development.json` mantém `ConnectionStrings:Default` para o banco local e `ConnectionStrings:Test` para o banco SQL Server dedicado `CardapioTests`. A factory dos testes de integração usa a conexão `Test` como `Default` no host de teste. A migration inicial já foi aplicada nesse banco. Os testes PostgreSQL usam `CardapioPostgreSqlTests` em um serviço local separado, com dados temporários e porta vinculada somente a `127.0.0.1`. Inicie esse serviço antes da suíte completa:
+
+```bash
+rtk docker compose -f compose.postgres-tests.yaml up -d postgres-tests
+```
+
+As migrations e fixtures dos testes PostgreSQL são aplicadas somente a esse banco. Nunca use o banco principal para testes.
 
 ## Executar e validar
 
@@ -78,7 +90,8 @@ Os projetos de teste estão em `tests/Cardapio.UnitTests` e `tests/Cardapio.Inte
 - `src/Cardapio.Api`: fronteira HTTP e inicialização.
 - `src/Cardapio.Application`: casos de uso e contratos internos.
 - `src/Cardapio.Domain`: modelo e regras independentes de framework.
-- `src/Cardapio.Infrastructure`: adaptadores de persistência e serviços técnicos.
+- `src/Cardapio.Infrastructure`: adaptador SQL Server, composição dos providers e serviços técnicos.
+- `src/Cardapio.Infrastructure.PostgreSql`: adaptador PostgreSQL, migration e snapshot próprios.
 - `tests/`: testes unitários e de integração HTTP.
 
 Cardápio, pedidos avulsos e QR, operação de mesas, cestas e contas estão implementados. Consulte o [`ROADMAP.md`](ROADMAP.md) para o estado da verificação de equivalência e release.

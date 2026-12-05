@@ -17,6 +17,10 @@ public interface IAccessTokenService
 
 public sealed record AccessTokenClaims(Guid UserId, string Name, string Email, UserRole Role);
 
+/// <summary>
+/// Persistence boundary for identity. Refresh rotation and family revocation are single atomic store operations:
+/// implementations must consume/revoke the relevant token family and persist any replacement token as one unit.
+/// </summary>
 public interface IIdentityStore
 {
     Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken);
@@ -28,11 +32,13 @@ public interface IIdentityStore
         DateTimeOffset absoluteExpiresAt,
         DateTimeOffset tokenExpiresAt,
         CancellationToken cancellationToken);
+    /// <summary>Atomically rotates a refresh token, reporting reuse so the family can be revoked.</summary>
     Task<RefreshRotationResult> RotateRefreshTokenAsync(
         string currentTokenHash,
         string replacementTokenHash,
         DateTimeOffset now,
         CancellationToken cancellationToken);
+    /// <summary>Atomically revokes the family associated with the supplied token hash.</summary>
     Task RevokeRefreshFamilyAsync(string tokenHash, DateTimeOffset now, CancellationToken cancellationToken);
     Task<IReadOnlyList<User>> ListTeamMembersAsync(CancellationToken cancellationToken);
     Task<bool> AddUserAsync(User user, CancellationToken cancellationToken);

@@ -7,6 +7,7 @@ COPY src/Cardapio.Api/Cardapio.Api.csproj src/Cardapio.Api/
 COPY src/Cardapio.Application/Cardapio.Application.csproj src/Cardapio.Application/
 COPY src/Cardapio.Domain/Cardapio.Domain.csproj src/Cardapio.Domain/
 COPY src/Cardapio.Infrastructure/Cardapio.Infrastructure.csproj src/Cardapio.Infrastructure/
+COPY src/Cardapio.Infrastructure.PostgreSql/Cardapio.Infrastructure.PostgreSql.csproj src/Cardapio.Infrastructure.PostgreSql/
 RUN dotnet restore src/Cardapio.Api/Cardapio.Api.csproj
 
 COPY src/ src/

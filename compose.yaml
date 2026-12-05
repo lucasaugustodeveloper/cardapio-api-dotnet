@@ -10,5 +10,18 @@ services:
     volumes:
       - cardapio-sqlserver-data:/var/opt/mssql
 
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: Cardapio
+      POSTGRES_USER: cardapio
+      POSTGRES_PASSWORD: cardapio
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgres/data
+      - docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
 volumes:
   cardapio-sqlserver-data:
+  postgres_data:

@@ -26,7 +26,7 @@ public sealed record ApiRuntimeSettings(
         var environmentName = ParseEnvironment(configuration, aspNetEnvironmentName);
         var port = ParsePort(configuration["PORT"]);
         var corsOrigins = ParseCorsOrigins(configuration["CORS_ORIGINS"], environmentName);
-        var sameSite = ParseSameSite(configuration, environmentName);
+        var sameSite = ParseSameSite(configuration, environmentName, corsOrigins);
         return new ApiRuntimeSettings(environmentName, port, corsOrigins, sameSite)
         {
             PersistenceProvider = provider
@@ -202,7 +202,10 @@ public sealed record ApiRuntimeSettings(
         return true;
     }
 
-    private static string ParseSameSite(IConfiguration configuration, string environmentName)
+    private static string ParseSameSite(
+        IConfiguration configuration,
+        string environmentName,
+        IReadOnlyList<string> corsOrigins)
     {
         var value = configuration["AUTH_COOKIE_SAME_SITE"] ?? "strict";
         var sameSite = value.Trim().ToLowerInvariant() switch
@@ -215,31 +218,11 @@ public sealed record ApiRuntimeSettings(
 
         if (sameSite == "None"
             && (!environmentName.Equals("Production", StringComparison.OrdinalIgnoreCase)
-                || !IsHttpsEnabled(configuration)))
+                || corsOrigins.Any(origin => !origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase))))
         {
             throw new ApiConfigurationException("AUTH_COOKIE_SAME_SITE");
         }
 
         return sameSite;
-    }
-
-    private static bool IsHttpsEnabled(IConfiguration configuration)
-    {
-        var httpsPort = configuration["ASPNETCORE_HTTPS_PORT"];
-        if (httpsPort is not null)
-        {
-            if (!int.TryParse(httpsPort, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedPort)
-                || parsedPort is < 1 or > 65535)
-            {
-                throw new ApiConfigurationException("ASPNETCORE_HTTPS_PORT");
-            }
-
-            return true;
-        }
-
-        var urls = configuration["ASPNETCORE_URLS"] ?? configuration["urls"];
-        return urls?.Split(';', StringSplitOptions.RemoveEmptyEntries)
-            .Any(url => Uri.TryCreate(url, UriKind.Absolute, out var parsedUrl)
-                && parsedUrl.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) == true;
     }
 }

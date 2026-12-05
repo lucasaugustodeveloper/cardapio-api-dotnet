@@ -22,6 +22,11 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
 
     public string? DevelopmentOwnerEmail { get; set; }
     public string? DevelopmentOwnerPassword { get; set; }
+    public string? CorsOrigins
+    {
+        set => SetEnvironment("CORS_ORIGINS", value);
+    }
+
     private string? _authCookieSameSite;
     public string? AuthCookieSameSite
     {
@@ -30,17 +35,6 @@ public sealed class ApiTestWebApplicationFactory : WebApplicationFactory<Program
         {
             _authCookieSameSite = value;
             SetEnvironment("AUTH_COOKIE_SAME_SITE", value);
-        }
-    }
-
-    private string? _httpsPort;
-    public string? HttpsPort
-    {
-        get => _httpsPort;
-        set
-        {
-            _httpsPort = value;
-            SetEnvironment("ASPNETCORE_HTTPS_PORT", value);
         }
     }
 

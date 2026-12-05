@@ -213,9 +213,8 @@ public sealed class ApiRuntimeSettingsTests
 
     [Theory]
     [InlineData("Development", null)]
-    [InlineData("Production", null)]
     [InlineData("Development", "443")]
-    public void Load_rejects_same_site_none_outside_production_https(string environment, string? httpsPort)
+    public void Load_rejects_same_site_none_outside_production(string environment, string? httpsPort)
     {
         var entries = ValidEntries();
         entries["NODE_ENV"] = environment;
@@ -230,7 +229,29 @@ public sealed class ApiRuntimeSettingsTests
     }
 
     [Fact]
-    public void Load_accepts_same_site_none_only_for_production_with_https_port()
+    public void Load_accepts_same_site_none_behind_https_terminating_proxy()
+    {
+        var entries = ValidEntries();
+        entries["NODE_ENV"] = "production";
+        entries["CORS_ORIGINS"] = "https://cardapio.netlify.app";
+        entries["AUTH_COOKIE_SAME_SITE"] = "none";
+
+        Assert.Equal("None", Load(entries).AuthCookieSameSite);
+    }
+
+    [Fact]
+    public void Load_rejects_same_site_none_with_http_cors_origin()
+    {
+        var entries = ValidEntries();
+        entries["NODE_ENV"] = "production";
+        entries["CORS_ORIGINS"] = "https://cardapio.netlify.app,http://localhost:5173";
+        entries["AUTH_COOKIE_SAME_SITE"] = "none";
+
+        Assert.Throws<ApiConfigurationException>(() => Load(entries));
+    }
+
+    [Fact]
+    public void Load_accepts_same_site_none_with_https_port()
     {
         var entries = ValidEntries();
         entries["NODE_ENV"] = "production";

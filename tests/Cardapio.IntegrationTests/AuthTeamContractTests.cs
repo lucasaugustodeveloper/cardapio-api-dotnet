@@ -604,7 +604,7 @@ public sealed class AuthTeamContractTests(ApiTestWebApplicationFactory factory)
         {
             EnvironmentName = "Production",
             AuthCookieSameSite = policy,
-            HttpsPort = policy == "None" ? "443" : null
+            CorsOrigins = policy == "None" ? "https://cardapio.netlify.app" : "http://localhost:5173"
         };
         Assert.Equal(policy, productionFactory.Services.GetRequiredService<ApiRuntimeSettings>().AuthCookieSameSite);
         using var client = productionFactory.CreateClient(new WebApplicationFactoryClientOptions
@@ -612,7 +612,7 @@ public sealed class AuthTeamContractTests(ApiTestWebApplicationFactory factory)
             BaseAddress = new Uri(baseAddress)
         });
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
-        request.Headers.Add("Origin", "http://localhost:5173");
+        request.Headers.Add("Origin", policy == "None" ? "https://cardapio.netlify.app" : "http://localhost:5173");
         using var response = await client.SendAsync(request);
         var cookie = response.Headers.GetValues("Set-Cookie").Single();
 

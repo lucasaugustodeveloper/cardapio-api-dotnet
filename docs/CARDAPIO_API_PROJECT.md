@@ -37,10 +37,10 @@ Na réplica .NET, aplique primeiro as migrations ao banco de `ConnectionStrings_
 | `PORT` | Porta HTTP | `3035`, inteiro de 1 a 65535 |
 | `NODE_ENV` | Ativa cookie `Secure` em produção | `development` local; `production` no servidor |
 | `CORS_ORIGINS` | Lista de origens HTTP(S) separadas por vírgula | `http://localhost:5173` em desenvolvimento; obrigatória em produção |
-| `AUTH_COOKIE_SAME_SITE` | Política do cookie de refresh | `strict`; `none` somente em produção com HTTPS |
+| `AUTH_COOKIE_SAME_SITE` | Política do cookie de refresh | `strict`; `none` somente em produção com origens CORS HTTPS |
 | `DevelopmentOwner:Email` / `DevelopmentOwner:Password` | Provisionamento repetível do OWNER local da réplica .NET | Ambas opcionais, obrigatórias em par, somente em Development; senha de 12 a 128 caracteres |
 
-Cada entrada em `CORS_ORIGINS` deve ser uma origem exata, sem caminho ou barra final. CORS aceita credenciais e os headers `Authorization`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. `POST /auth/refresh` e `POST /auth/logout` exigem um header `Origin` presente na lista permitida. Em produção, o cookie de refresh é `Secure`; para frontend e API em sites distintos, `SameSite=none` pode ser necessário. Em domínios sob o mesmo site, `strict` é a configuração preferida pelo projeto.
+Cada entrada em `CORS_ORIGINS` deve ser uma origem exata, sem caminho ou barra final. CORS aceita credenciais e os headers `Authorization`, `X-Order-Tracking-Token` e `X-Table-Participant-Token`. `POST /auth/refresh` e `POST /auth/logout` exigem um header `Origin` presente na lista permitida. Em produção, o cookie de refresh é `Secure`; para frontend e API em sites distintos, `SameSite=none` pode ser necessário e exige que todas as origens CORS usem HTTPS. O HTTPS pode terminar no proxy antes de chegar ao processo da API. Em domínios sob o mesmo site, `strict` é a configuração preferida pelo projeto.
 
 O Swagger está em `GET /docs` e o documento OpenAPI em `GET /docs-json`. A réplica .NET descreve Bearer, cookie `refresh_token`, `X-Table-Participant-Token` e `X-Order-Tracking-Token` como esquemas nas operações correspondentes; o QR é um parâmetro de caminho. Refresh e logout documentam o header `Origin` obrigatório.
 
